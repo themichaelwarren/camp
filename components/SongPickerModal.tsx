@@ -40,7 +40,7 @@ const SongPickerModal: React.FC<SongPickerModalProps> = ({ submissions, assignme
   };
 
   const isAnythingSelectedForSong = (submissionId: string) => {
-    return Array.from(selectedEntries).some(e => e === submissionId || e.startsWith(submissionId + ':'));
+    return Array.from(selectedEntries as Set<string>).some((e: string) => e === submissionId || e.startsWith(submissionId + ':'));
   };
 
   return createPortal(

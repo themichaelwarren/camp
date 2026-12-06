@@ -59,7 +59,7 @@ const SemesterDetail: React.FC<SemesterDetailProps> = ({ semester, assignments, 
       [c.email, c.id, c.name].forEach(k => { if (k) profileByKey.set(String(k).trim(), c); });
     });
 
-    const allCamperIds = new Set(submissions.map(s => s.camperId || s.camperName));
+    const allCamperIds = new Set<string>(submissions.map(s => s.camperId || s.camperName));
     allCamperIds.forEach(cid => {
       const key = cid.trim();
       if (seen.has(key)) return;
