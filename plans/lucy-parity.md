@@ -84,11 +84,15 @@ and replace the three themes with one Lucy-style look.
    and replaces emails with keyed pseudonyms (`functions/lib/privacy.ts`). Original notes:, reachable signed out (`/privacy`, `/terms`), linked from the sign-in
    screen and footer. Model on advantage-lucy `src/pages/Privacy.tsx`. Must describe Drive
    (`drive.file`) use, the Sheet, Resend invite email, and the email visibility above.
-6. **Refresh.** Lucy tokens (advantage-lucy `src/styles/redesign.css`): warm paper `#f6f3ec`,
-   surface `#fffdf9`, ink `#1d1b16`, muted `#6b665b`, border `#ddd6c8`, one accent, radius
-   10/18/32 px, pill buttons, Jost + Space Mono. Replace the `[data-skin]` CSS (~1000 lines in
-   index.html; App.tsx pins `visualTheme = 'modern'`) and the theme picker in Settings; keep
-   light/dark/system.
+6. ~~**Refresh.**~~ Done: `styles/app.css`, built by `@tailwindcss/vite` (the Tailwind CDN script
+   and ~1000 lines of `[data-skin]` CSS in index.html are gone). Tokens on `:root`, redefined under
+   `[data-theme="dark"]`; Tailwind's slate/indigo/white variables are remapped to them, so existing
+   class names pick up the look without touching every view. Dark mode inverts light hue tints
+   (`bg-*-50..300`, `text-*-700..950`). Jost + Space Mono (labels in mono). Settings keeps
+   light/dark/system. `animate-in`/`fade-in` classes were never generated (no plugin, before or
+   after); add `tw-animate-css` if those entrances are wanted. Original notes: Lucy tokens
+   (advantage-lucy `src/styles/redesign.css`): warm paper `#f6f3ec`, surface `#fffdf9`, ink
+   `#1d1b16`, muted `#6b665b`, border `#ddd6c8`, one accent, radius 10/18/32 px, pill buttons.
 7. **CI + docs.** Replace `.github/workflows/static.yml` with a typecheck+build check on push/PR.
    Write `docs/DEPLOY.md` like Lucy's (env names only, rollback, after-deploy checks).
 

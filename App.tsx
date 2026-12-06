@@ -215,7 +215,6 @@ const App: React.FC = () => {
     artworkUrl?: string;
   }[]>([]);
   const [rememberMe, setRememberMe] = useState(() => window.localStorage.getItem('camp-remember') !== '0');
-  const visualTheme = 'modern';
   const previousAudioUrl = useRef<string | null>(null);
   const [isJukeboxMode, setIsJukeboxMode] = useState(false);
   const isJukeboxModeRef = useRef(false);
@@ -324,6 +323,8 @@ const App: React.FC = () => {
     const applyTheme = () => {
       const resolved = themePreference === 'system' ? (media.matches ? 'dark' : 'light') : themePreference;
       root.dataset.theme = resolved;
+      // Browser chrome (mobile address bar) matches the paper colour (styles/app.css --bg)
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', resolved === 'dark' ? '#17150f' : '#f6f3ec');
     };
 
     applyTheme();
@@ -360,9 +361,6 @@ const App: React.FC = () => {
     window.localStorage.setItem('camp-remember', rememberMe ? '1' : '0');
   }, [rememberMe]);
 
-  useEffect(() => {
-    document.documentElement.dataset.skin = visualTheme;
-  }, [visualTheme]);
 
   useEffect(() => {
     return () => {

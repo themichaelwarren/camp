@@ -251,10 +251,10 @@ const AssignmentDetail: React.FC<AssignmentDetailProps> = ({ assignment, prompt,
           {/* Compact activity ring */}
           <div className="flex items-center gap-4 bg-white rounded-2xl border border-slate-200 shadow-sm px-5 py-4">
             <svg width="48" height="48" viewBox="0 0 48 48" className="flex-shrink-0 text-slate-800 dark:text-slate-100">
-              <circle cx="24" cy="24" r="20" fill="none" stroke="#f1f5f9" strokeWidth="5" />
+              <circle cx="24" cy="24" r="20" fill="none" stroke="var(--border)" strokeWidth="5" />
               <circle
                 cx="24" cy="24" r="20" fill="none"
-                stroke="#6366f1" strokeWidth="5" strokeLinecap="round"
+                stroke="var(--accent)" strokeWidth="5" strokeLinecap="round"
                 strokeDasharray={`${2 * Math.PI * 20}`}
                 strokeDashoffset={`${2 * Math.PI * 20 * (1 - submissionRate / 100)}`}
                 transform="rotate(-90 24 24)"
