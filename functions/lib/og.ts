@@ -20,9 +20,9 @@ const PROMPTS = 'Prompts!A2:J1000';
 // Slugs end in the last 6 characters of the row id (see makeSlug in router.ts)
 const findByShortId = (rows: string[][], shortId: string) => rows.find(r => r[0]?.endsWith(shortId)) || null;
 
-async function getOgMeta(env: Env, segment: string, shortId: string, url: string): Promise<OgMeta | null> {
+async function getOgMeta(env: Env, segment: string, shortId: string, url: string, waitUntil: (p: Promise<unknown>) => void): Promise<OgMeta | null> {
   if (segment === 'songs') {
-    const [submissions, assignments] = await readRangesCached(env, [SUBMISSIONS, ASSIGNMENTS], 'og-songs');
+    const [submissions, assignments] = await readRangesCached(env, [SUBMISSIONS, ASSIGNMENTS], waitUntil, 300);
     const row = findByShortId(submissions, shortId);
     if (!row || row[13]) return null; // missing or deleted
 
@@ -40,14 +40,14 @@ async function getOgMeta(env: Env, segment: string, shortId: string, url: string
   }
 
   if (segment === 'prompts') {
-    const [prompts] = await readRangesCached(env, [PROMPTS], 'og-prompts');
+    const [prompts] = await readRangesCached(env, [PROMPTS], waitUntil, 300);
     const row = findByShortId(prompts, shortId);
     if (!row || row[8]) return null;
     return { title: row[1] || 'Untitled Prompt', description: (row[2] || '').slice(0, 200), url };
   }
 
   if (segment === 'assignments') {
-    const [assignments] = await readRangesCached(env, [ASSIGNMENTS], 'og-assignments');
+    const [assignments] = await readRangesCached(env, [ASSIGNMENTS], waitUntil, 300);
     const row = findByShortId(assignments, shortId);
     if (!row || row[10]) return null;
     return { title: row[2] || 'Untitled Assignment', description: (row[6] || '').slice(0, 200), url };
@@ -77,7 +77,7 @@ function injectOgTags(html: string, meta: OgMeta): string {
 }
 
 // Not named onRequest*: files under functions/ that export those become routes themselves
-export const handleDetailPage: CampFunction = async ({ request, env, next }) => {
+export const handleDetailPage: CampFunction = async ({ request, env, next, waitUntil }) => {
   const res = await next();
   if (!(res.headers.get('Content-Type') || '').includes('text/html')) return res;
 
@@ -86,7 +86,7 @@ export const handleDetailPage: CampFunction = async ({ request, env, next }) => 
   if (!slug) return res;
 
   try {
-    const meta = await getOgMeta(env, segment, slug.slice(-6), url.toString());
+    const meta = await getOgMeta(env, segment, slug.slice(-6), url.toString(), waitUntil);
     if (!meta) return res;
     const headers = new Headers(res.headers);
     headers.delete('Content-Length');
