@@ -60,7 +60,12 @@ and replace the three themes with one Lucy-style look.
    three detail prefixes. `vite.config.ts` `base` → `'/'` (router reads BASE_URL, so routes
    follow); fix og-image path `/camp/images/og-card.png` in index.html; drop `cp dist/index.html
    dist/404.html`; delete `worker/`. `wrangler.toml` with `pages_build_output_dir = "dist"`.
-2. **Auth gate** (above) + not-invited screen.
+2. ~~**Auth gate**~~ Done: `functions/lib/caller.ts` `requireMember` (token `aud`/`azp` = Camp's
+   client ID, verified email in `Users!C` or `ADMIN_EMAILS`, else 403 `not_invited`) on
+   `/api/sheets`, `/api/send-invite`, issue POST. App shows "Camp is invite-only" and ends the
+   session. Local dev still talks to Sheets directly, so the gate only applies on the deployed
+   site. **Before publishing, check the `Users` tab for strangers**: everyone who ever signed in
+   was self-added there and now counts as invited.
 3. **Sheets resilience** (above).
 4. **Calendar removal.** googleService.ts ~1964–2215 (create/update/delete/fetch/sync), SCOPES
    lines 14–16; UI in EventsPage, AssignmentDetail (13 refs), App.tsx (11), Dashboard,

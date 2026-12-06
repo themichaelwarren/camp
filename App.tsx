@@ -96,6 +96,8 @@ const App: React.FC = () => {
   const [events, setEvents] = useState<Event[]>([]);
 
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+  // Set when a Google account signs in that isn't on the invite list
+  const [notInvitedEmail, setNotInvitedEmail] = useState<string | null>(null);
   const [hasPublicData, setHasPublicData] = useState(false);
   const [isLoadingPublicData, setIsLoadingPublicData] = useState(true);
   const [isInitialSyncDone, setIsInitialSyncDone] = useState(false);
@@ -509,6 +511,14 @@ const App: React.FC = () => {
       const deletedEvents = data.events.filter(e => e.deletedAt);
       setEvents([...updatedEvents, ...deletedEvents]);
     } catch (e) {
+      if (e instanceof googleService.NotInvitedError) {
+        googleService.endSession();
+        setIsLoggedIn(false);
+        setUserProfile(null);
+        setSpreadsheetId(null);
+        setNotInvitedEmail(e.email || profile?.email || '');
+        return;
+      }
       console.error('Initial sync failed', e);
     } finally {
       setIsSyncing(false);
@@ -2091,6 +2101,38 @@ const App: React.FC = () => {
         );
     }
   };
+
+  if (notInvitedEmail !== null) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 text-center">
+        <div className="bg-white p-12 rounded-[3rem] border border-slate-200 shadow-2xl shadow-slate-200/40 max-w-xl w-full">
+          <i className="fa-solid fa-envelope-open-text text-6xl text-indigo-600 mb-8"></i>
+          <h2 className="text-3xl font-black text-slate-900 mb-4 tracking-tight">Camp is invite-only</h2>
+          <p className="text-slate-500 text-base mb-10 leading-relaxed">
+            {notInvitedEmail ? <><strong className="text-slate-700">{notInvitedEmail}</strong> isn't</> : "This Google account isn't"} on the
+            camper list yet. Ask a camp organizer to invite you, then sign in again with the same account.
+          </p>
+          <div className="flex flex-col gap-3">
+            <button
+              onClick={() => { setNotInvitedEmail(null); googleService.signIn(); }}
+              className="w-full bg-slate-900 text-white px-8 py-4 rounded-2xl font-bold hover:bg-black transition-colors flex items-center justify-center gap-3"
+            >
+              <i className="fa-brands fa-google"></i>
+              Use a different Google account
+            </button>
+            {hasPublicData && (
+              <button
+                onClick={() => setNotInvitedEmail(null)}
+                className="w-full bg-slate-100 text-slate-700 px-8 py-4 rounded-2xl font-bold hover:bg-slate-200 transition-colors"
+              >
+                Browse songs instead
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (!isLoggedIn && !hasPublicData) {
     if (isLoadingPublicData) {

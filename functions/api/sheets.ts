@@ -3,7 +3,7 @@
  * run as the service account. Body: { action, range?, ranges?, values?, requests?, data? }.
  */
 import type { CampFunction } from '../lib/env';
-import { verifyCallerToken } from '../lib/caller';
+import { requireMember } from '../lib/caller';
 import { getServiceAccountToken, SCOPE_SHEETS } from '../lib/google';
 import { json } from '../lib/http';
 import { sheetsBase } from '../lib/sheets';
@@ -19,9 +19,8 @@ interface SheetsProxyRequest {
 }
 
 export const onRequestPost: CampFunction = async ({ request, env }) => {
-  if (!(await verifyCallerToken(request.headers.get('Authorization')))) {
-    return json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const caller = await requireMember(request, env);
+  if ('response' in caller) return caller.response;
 
   const body = await request.json() as SheetsProxyRequest;
   const saToken = await getServiceAccountToken(env, SCOPE_SHEETS);

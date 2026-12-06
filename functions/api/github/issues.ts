@@ -3,7 +3,7 @@
  * on themichaelwarren/camp.
  */
 import type { CampFunction, Env } from '../../lib/env';
-import { verifyCallerToken } from '../../lib/caller';
+import { requireMember } from '../../lib/caller';
 import { json } from '../../lib/http';
 
 const REPO_ISSUES = 'https://api.github.com/repos/themichaelwarren/camp/issues';
@@ -27,9 +27,8 @@ export const onRequestGet: CampFunction = async ({ env }) => {
 };
 
 export const onRequestPost: CampFunction = async ({ request, env }) => {
-  if (!(await verifyCallerToken(request.headers.get('Authorization')))) {
-    return json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const caller = await requireMember(request, env);
+  if ('response' in caller) return caller.response;
 
   const body = await request.json() as { title: string; body: string; labels: string[]; submittedBy: string };
   if (!body.title?.trim()) return json({ error: 'Title is required' }, { status: 400 });
