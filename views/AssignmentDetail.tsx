@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Assignment, Prompt, Submission, PlayableTrack, ViewState, Event, Boca, CamperProfile, Collaboration, Playlist } from '../types';
-import { DateFormat, formatDate, getDisplayArtist, trackFromSubmission, getTerm, getTermSortKey, parsePlaylistEntry, isAcceptingSubmissions, isLateSubmission } from '../utils';
+import { DateFormat, formatDate, getDisplayArtist, trackFromSubmission, getTerm, getTermSortKey, parsePlaylistEntry, isAcceptingSubmissions, isLateSubmission, googleCalendarUrl, downloadIcs, toDateTimeLocalValue } from '../utils';
 import MultiPromptSelector from '../components/MultiPromptSelector';
 import MarkdownPreview from '../components/MarkdownPreview';
 import MarkdownEditor from '../components/MarkdownEditor';
@@ -73,7 +73,8 @@ const AssignmentDetail: React.FC<AssignmentDetailProps> = ({ assignment, prompt,
     description: '',
     startDateTime: '',
     endDateTime: '',
-    location: ''
+    location: '',
+    meetLink: ''
   });
 
   // Count unique participants: submitters + collaborators
@@ -157,16 +158,13 @@ const AssignmentDetail: React.FC<AssignmentDetailProps> = ({ assignment, prompt,
   const handleEditEvent = () => {
     if (!assignmentEvent) return;
 
-    // Convert ISO datetime to local datetime-local input format
-    const startDate = new Date(assignmentEvent.startDateTime);
-    const endDate = new Date(assignmentEvent.endDateTime);
-
     setEditEventForm({
       title: assignmentEvent.title,
       description: assignmentEvent.description,
-      startDateTime: startDate.toISOString().slice(0, 16), // Format for datetime-local input
-      endDateTime: endDate.toISOString().slice(0, 16),
-      location: assignmentEvent.location || ''
+      startDateTime: toDateTimeLocalValue(assignmentEvent.startDateTime),
+      endDateTime: toDateTimeLocalValue(assignmentEvent.endDateTime),
+      location: assignmentEvent.location || '',
+      meetLink: assignmentEvent.meetLink || ''
     });
     setShowEventEditModal(true);
   };
@@ -182,19 +180,11 @@ const AssignmentDetail: React.FC<AssignmentDetailProps> = ({ assignment, prompt,
       startDateTime: new Date(editEventForm.startDateTime).toISOString(),
       endDateTime: new Date(editEventForm.endDateTime).toISOString(),
       location: editEventForm.location.trim(),
+      meetLink: editEventForm.meetLink.trim(),
       updatedAt: new Date().toISOString()
     };
 
-    // Update via googleService (will sync to both Calendar and Sheet)
     try {
-      await googleService.updateCalendarEvent(updatedEvent.calendarEventId, {
-        title: updatedEvent.title,
-        description: updatedEvent.description,
-        startDateTime: updatedEvent.startDateTime,
-        endDateTime: updatedEvent.endDateTime,
-        attendees: updatedEvent.attendees.map(a => ({ email: a.email })),
-        location: updatedEvent.location
-      });
       await googleService.updateEventRow(spreadsheetId, updatedEvent);
 
       setShowEventEditModal(false);
@@ -203,19 +193,6 @@ const AssignmentDetail: React.FC<AssignmentDetailProps> = ({ assignment, prompt,
     } catch (error) {
       console.error('Failed to update event', error);
       alert('Failed to update event. Please try again.');
-    }
-  };
-
-  const handleSyncFromCalendar = async () => {
-    if (!assignmentEvent || !spreadsheetId) return;
-
-    try {
-      await googleService.syncEventFromCalendar(spreadsheetId, assignmentEvent);
-      alert('Event synced from Google Calendar! Page will refresh.');
-      window.location.reload();
-    } catch (error) {
-      console.error('Failed to sync event from calendar', error);
-      alert('Failed to sync from Google Calendar. Please try again.');
     }
   };
 
@@ -326,7 +303,7 @@ const AssignmentDetail: React.FC<AssignmentDetailProps> = ({ assignment, prompt,
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-green-600 text-white hover:bg-green-700 transition-colors"
-                      title="Join Google Meet"
+                      title="Join video call"
                     >
                       <i className="fa-solid fa-video text-xs"></i>
                     </a>
@@ -338,12 +315,21 @@ const AssignmentDetail: React.FC<AssignmentDetailProps> = ({ assignment, prompt,
                   >
                     <i className="fa-solid fa-pen text-xs"></i>
                   </button>
-                  <button
-                    onClick={handleSyncFromCalendar}
+                  <a
+                    href={googleCalendarUrl(assignmentEvent)}
+                    target="_blank"
+                    rel="noopener noreferrer"
                     className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-white text-green-700 border border-green-300 hover:bg-green-50 transition-colors"
-                    title="Sync from Google Calendar"
+                    title="Add to Google Calendar"
                   >
-                    <i className="fa-solid fa-rotate text-xs"></i>
+                    <i className="fa-solid fa-calendar-plus text-xs"></i>
+                  </a>
+                  <button
+                    onClick={() => downloadIcs(assignmentEvent)}
+                    className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-white text-green-700 border border-green-300 hover:bg-green-50 transition-colors"
+                    title="Download .ics (Apple Calendar, Outlook)"
+                  >
+                    <i className="fa-solid fa-download text-xs"></i>
                   </button>
                 </div>
               </div>
@@ -869,7 +855,17 @@ const AssignmentDetail: React.FC<AssignmentDetailProps> = ({ assignment, prompt,
                     className="w-full px-4 py-2 rounded-xl border border-slate-200 text-base focus:ring-2 focus:ring-indigo-500"
                     value={editEventForm.location}
                     onChange={e => setEditEventForm({...editEventForm, location: e.target.value})}
-                    placeholder="Virtual (Google Meet)"
+                    placeholder="Virtual"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Video call link</label>
+                  <input
+                    type="url"
+                    className="w-full px-4 py-2 rounded-xl border border-slate-200 text-base focus:ring-2 focus:ring-indigo-500"
+                    value={editEventForm.meetLink}
+                    onChange={e => setEditEventForm({...editEventForm, meetLink: e.target.value})}
+                    placeholder="https://meet.google.com/…"
                   />
                 </div>
               </div>

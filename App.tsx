@@ -497,19 +497,6 @@ const App: React.FC = () => {
       // One-time: clear lyrics from sheet for songs that have a Google Doc
       googleService.clearLyricsForDocSongs(sId).catch(e => console.error('Failed to clear lyrics', e));
 
-      // Sync events from Google Calendar (initial load only)
-      const syncedEvents = await Promise.allSettled(
-        data.events
-          .filter(event => !event.deletedAt)
-          .map(event => googleService.syncEventFromCalendar(sId, event))
-      );
-      const updatedEvents = syncedEvents.map((result, index) => {
-        if (result.status === 'fulfilled') return result.value;
-        return data.events.filter(e => !e.deletedAt)[index];
-      });
-      // Merge synced events with deleted ones
-      const deletedEvents = data.events.filter(e => e.deletedAt);
-      setEvents([...updatedEvents, ...deletedEvents]);
     } catch (e) {
       if (e instanceof googleService.NotInvitedError) {
         googleService.endSession();
@@ -946,7 +933,7 @@ const App: React.FC = () => {
         alert('Assignment saved, but Drive folder could not be created.');
       }
 
-      // Auto-create calendar event (7pm on due date)
+      // Auto-create the listening party (7pm on due date)
       try {
         const [y, m, d] = newAssignment.dueDate.split('-').map(Number);
         const eventStart = new Date(y, m - 1, d, 19, 0, 0, 0); // 7:00 PM local
@@ -958,16 +945,15 @@ const App: React.FC = () => {
           description: newAssignment.instructions,
           startDateTime: eventStart.toISOString(),
           endDateTime: eventEnd.toISOString(),
-          attendees: campers.map(c => c.email.trim()).filter(e => e && e.includes('@')),
-          location: 'Virtual (Google Meet)',
+          location: 'Virtual',
           createdBy: userProfile.email
         });
 
         assignmentWithFolderAndEvent = { ...assignmentWithFolderAndEvent, eventId: event.id };
         setEvents(prev => [event, ...prev]);
       } catch (error) {
-        console.error('Failed to create calendar event for assignment', error);
-        alert('Assignment saved, but calendar event could not be created.');
+        console.error('Failed to create listening party for assignment', error);
+        alert('Assignment saved, but the listening party event could not be created.');
       }
     }
 
@@ -1067,8 +1053,7 @@ const App: React.FC = () => {
         description: assignment.instructions,
         startDateTime: eventStart.toISOString(),
         endDateTime: eventEnd.toISOString(),
-        attendees: campers.map(c => c.email.trim()).filter(e => e && e.includes('@')),
-        location: 'Virtual (Google Meet)',
+        location: 'Virtual',
         createdBy: userProfile.email
       });
 
@@ -1083,8 +1068,8 @@ const App: React.FC = () => {
         console.error('Failed to update assignment with event ID', error);
       }
     } catch (error: any) {
-      console.error('Failed to create calendar event', error);
-      alert(`Failed to create calendar event: ${error?.message || error}\n\nCheck the browser console for more details.`);
+      console.error('Failed to create event', error);
+      alert(`Failed to create the listening party: ${error?.message || error}`);
     }
   };
 
@@ -1104,37 +1089,11 @@ const App: React.FC = () => {
     setEvents(prev => prev.map(e => e.id === updatedEvent.id ? updatedEvent : e));
     if (spreadsheetId) {
       try {
-        // Skip calendar update if event is being deleted
-        if (!updatedEvent.deletedAt) {
-          await googleService.updateCalendarEvent(updatedEvent.calendarEventId, {
-            title: updatedEvent.title,
-            description: updatedEvent.description,
-            startDateTime: updatedEvent.startDateTime,
-            endDateTime: updatedEvent.endDateTime,
-            attendees: updatedEvent.attendees.map(a => ({ email: a.email })),
-            location: updatedEvent.location
-          });
-        }
-        // Always update sheet
         await googleService.updateEventRow(spreadsheetId, updatedEvent);
       } catch (error) {
         console.error('Failed to update event', error);
-        alert('Event updated locally, but failed to sync to Calendar/Sheet. Please try again.');
+        alert('Event updated locally, but failed to save to the sheet. Please try again.');
       }
-    }
-  };
-
-  const handleSyncEventFromCalendar = async (eventId: string) => {
-    if (!spreadsheetId) return;
-    try {
-      const event = events.find(e => e.id === eventId);
-      if (!event) return;
-
-      const updatedEvent = await googleService.syncEventFromCalendar(spreadsheetId, event);
-      setEvents(prev => prev.map(e => e.id === eventId ? updatedEvent : e));
-    } catch (error) {
-      console.error('Failed to sync event from calendar', error);
-      alert('Failed to sync event from Google Calendar. Please try again.');
     }
   };
 

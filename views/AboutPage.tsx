@@ -69,7 +69,7 @@ const AboutPage: React.FC<AboutPageProps> = ({ onNavigate, onStartRadio }) => {
       </Section>
 
       <Section icon="fa-calendar-days" title="Events" onNavigate={nav('events')}>
-        <p>Calendar events for listening parties, workshops, and other camp activities. Events linked to assignments are created automatically and include Google Meet links and attendee lists.</p>
+        <p>Listening parties, workshops, and other camp activities. Each assignment gets a listening party automatically. Add any event to Google Calendar, Apple Calendar, or Outlook with one tap.</p>
       </Section>
 
       <Section icon="fa-graduation-cap" title="Semesters" onNavigate={nav('semesters')}>

@@ -4,7 +4,7 @@
 
 **A collaborative songwriting toolkit built on Google Workspace**
 
-Manage creative prompts, assignments, song submissions, and listening parties — all backed by Google Sheets, Drive, Calendar, and Docs.
+Manage creative prompts, assignments, song submissions, and listening parties — all backed by Google Sheets, Drive, and Docs.
 
 </div>
 
@@ -20,7 +20,7 @@ Camp is a single-page React app designed for running songwriting camps. It gives
 Propose and vote on creative writing prompts. Each prompt supports markdown descriptions, custom tags, and an upvote system. Prompt status is automatically calculated based on assignment activity: **Unused** → **Active** → **Closed**.
 
 ### Assignments
-Create assignments from one or more prompts with due dates, instructions (markdown), and optional camper assignments. Creating an assignment automatically provisions a Google Drive folder for submissions and a Google Calendar listening party event.
+Create assignments from one or more prompts with due dates, instructions (markdown), and optional camper assignments. Creating an assignment automatically provisions a Google Drive folder for submissions and a listening party event.
 
 ### Song Submissions
 Submit songs with multiple audio versions, lyrics, artwork, and notes. Each version is timestamped so you can track a song's evolution. Lyrics can optionally link to a Google Doc for real-time collaborative editing with revision tracking.
@@ -29,7 +29,7 @@ Submit songs with multiple audio versions, lyrics, artwork, and notes. Each vers
 A built-in music player with queue management, drag-to-reorder, and a Jukebox mode that shuffles through all available songs. A mini player sits in the sidebar, and a full overlay shows the complete queue. Toast notifications appear when songs change while the overlay is closed.
 
 ### Listening Parties & Events
-Google Calendar integration for scheduling listening sessions. Events auto-generate Google Meet links and sync attendee RSVP status. Events can be linked to assignments and edited directly from the app.
+Schedule listening sessions and camp meetups, optionally with a video call link. Events can be linked to assignments and edited directly from the app; campers add them to Google Calendar, Apple Calendar or Outlook with one tap (a pre-filled Google Calendar link or an .ics download). Camp never writes to anyone's calendar.
 
 ### Inbox
 A unified activity feed showing new songs, comments, reactions, prompts, and assignments in reverse chronological order. Filter by type (songs, comments, prompts, assignments) and time range (today, last 7 days, etc.). Polls for updates every 15 seconds.
@@ -55,7 +55,6 @@ Three visual themes — **Default**, **Notebook**, and **Modern** — each with 
 | Frontend | React 18, TypeScript, Tailwind CSS |
 | Backend | Google Sheets (database), Google Drive (file storage) |
 | Auth | Google OAuth 2.0 / Google Identity Services |
-| Calendar | Google Calendar API |
 | Docs | Google Docs API (lyrics collaboration) |
 | Icons | Font Awesome 6 |
 | Fonts | Inter, Outfit, IBM Plex Mono |
@@ -76,7 +75,7 @@ Camp uses a single Google Spreadsheet as its database with the following sheets:
 | `Comments` | Threaded comments with emoji reactions (JSON) |
 | `PromptUpvotes` | Tracks which users upvoted which prompts |
 | `Tags` | Tag definitions and creation timestamps |
-| `Events` | Google Calendar event records and sync metadata |
+| `Events` | Listening parties and meetups (older rows keep their Calendar event IDs and attendees) |
 
 Sheets are auto-initialized with headers on first use.
 
@@ -136,7 +135,6 @@ camp/
 - A Google Cloud project with the following APIs enabled:
   - Google Sheets API
   - Google Drive API
-  - Google Calendar API
   - Google Docs API
 - An OAuth 2.0 Client ID (Web application type)
 
@@ -177,11 +175,10 @@ Output is written to `dist/`.
 
 ## How It Works
 
-1. **Authentication** — Users sign in with Google OAuth. The app requests scopes for Sheets, Drive, Calendar, and Docs.
+1. **Authentication** — Users sign in with Google OAuth. The app asks only for basic profile and `drive.file` (files Camp creates or you pick).
 2. **Data sync** — On login, all data is fetched from the spreadsheet. A 10-second polling loop keeps everything in sync while the tab is visible.
 3. **File storage** — Audio files, artwork, and profile photos are uploaded to Google Drive. The app streams audio directly from Drive for playback.
-4. **Calendar sync** — Events created in the app are pushed to Google Calendar. Changes made in Calendar sync back on the next poll cycle.
-5. **Collaboration** — Lyrics docs are created in Google Docs and linked from song entries, enabling real-time collaborative editing with revision history.
+4. **Collaboration** — Lyrics docs are created in Google Docs and linked from song entries, enabling real-time collaborative editing with revision history.
 
 ---
 
