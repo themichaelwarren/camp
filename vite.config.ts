@@ -1,6 +1,6 @@
 import path from 'path';
 import { execSync } from 'child_process';
-import { defineConfig, loadEnv } from 'vite';
+import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
 function getChangelog() {
@@ -18,11 +18,10 @@ function getChangelog() {
   }
 }
 
-export default defineConfig(({ mode }) => {
-    const env = loadEnv(mode, '.', '');
+export default defineConfig(() => {
     const changelog = getChangelog();
     return {
-      base: mode === 'production' ? '/camp/' : '/',
+      base: '/',
       server: {
         port: 4444,
         host: '0.0.0.0',
