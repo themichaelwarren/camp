@@ -1,4 +1,4 @@
-import { Assignment, PromptStatus, Submission, SongVersion, Collaboration, CollaboratorRole, PlayableTrack, CamperProfile, Playlist } from './types';
+import { Assignment, Event as CampEvent, PromptStatus, Submission, SongVersion, Collaboration, CollaboratorRole, PlayableTrack, CamperProfile, Playlist } from './types';
 
 export function isSubmissionVisible(
   sub: Submission,
@@ -256,4 +256,67 @@ export function parseMentions(text: string, campers: CamperProfile[]): MentionSe
   }
   if (lastIndex < text.length) segments.push({ type: 'text', value: text.slice(lastIndex) });
   return segments;
+}
+
+// --- Add-to-calendar links (Camp no longer writes to anyone's Google Calendar) ---
+
+const toCalendarStamp = (iso: string) => new Date(iso).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+
+const calendarDetails = (event: CampEvent) =>
+  [event.description, event.meetLink && `Join: ${event.meetLink}`].filter(Boolean).join('\n\n');
+
+/** Opens Google Calendar's "new event" page pre-filled with this event. */
+export function googleCalendarUrl(event: CampEvent): string {
+  const params = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: event.title,
+    dates: `${toCalendarStamp(event.startDateTime)}/${toCalendarStamp(event.endDateTime)}`,
+    details: calendarDetails(event),
+    location: event.meetLink || event.location || '',
+  });
+  return `https://calendar.google.com/calendar/render?${params}`;
+}
+
+const icsText = (s: string) => s.replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+
+// RFC 5545: lines longer than 75 octets continue on the next line after a space
+const foldIcsLine = (line: string) => line.length <= 74 ? line : line.match(/.{1,74}/g)!.join('\r\n ');
+
+/** An .ics file for Apple Calendar, Outlook and others. */
+export function eventToIcs(event: CampEvent): string {
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Camp//Events//EN',
+    'BEGIN:VEVENT',
+    `UID:${event.id}@camp.themichaelwarren.com`,
+    `DTSTAMP:${toCalendarStamp(new Date().toISOString())}`,
+    `DTSTART:${toCalendarStamp(event.startDateTime)}`,
+    `DTEND:${toCalendarStamp(event.endDateTime)}`,
+    `SUMMARY:${icsText(event.title)}`,
+    `DESCRIPTION:${icsText(calendarDetails(event))}`,
+    `LOCATION:${icsText(event.meetLink || event.location || '')}`,
+    ...(event.meetLink ? [`URL:${event.meetLink}`] : []),
+    'END:VEVENT',
+    'END:VCALENDAR',
+  ];
+  return lines.map(foldIcsLine).join('\r\n') + '\r\n';
+}
+
+export function downloadIcs(event: CampEvent): void {
+  const url = URL.createObjectURL(new Blob([eventToIcs(event)], { type: 'text/calendar;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${slugifyFileName(event.title) || 'camp-event'}.ics`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+const slugifyFileName = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+/** An ISO time as a datetime-local input value, in the viewer's own time zone. */
+export function toDateTimeLocalValue(iso: string): string {
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }

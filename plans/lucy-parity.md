@@ -70,9 +70,12 @@ and replace the three themes with one Lucy-style look.
    (proxy `batchGet` 10 s, public data 60 s, link previews 300 s) invalidated by any save
    (`markSheetChanged` generation key), plus a week-long last-good copy served on 429/5xx/network
    failure (`X-Camp-Stale: 1` on proxied polls). `get`/`metadata` stay uncached because the app
-   reads with them right before row-position writes. Cache API is per data centre and is a no-op
+   reads with them right before row-position writes. Cache API is per data centre and may not cache
    on `*.pages.dev`, so test caching on the custom domain.
-4. **Calendar removal.** googleService.ts ~1964–2215 (create/update/delete/fetch/sync), SCOPES
+4. ~~**Calendar removal.**~~ Done: Calendar API calls and scope removed; events are sheet rows
+   only, with an editable "Video call link" (`meetLink`) and Add to Google Calendar / .ics
+   (`components/AddToCalendar.tsx`, `utils.ts`). Also fixed: the event edit forms showed UTC
+   times as local (each save shifted the event by the time-zone offset). Original notes: googleService.ts ~1964–2215 (create/update/delete/fetch/sync), SCOPES
    lines 14–16; UI in EventsPage, AssignmentDetail (13 refs), App.tsx (11), Dashboard,
    AssignmentsPage (auto-creates the listening-party event), Layout, AboutPage. Keep the
    `calendarEventId` column for old rows; just stop calling Calendar.

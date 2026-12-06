@@ -4,6 +4,8 @@ import { createPortal } from 'react-dom';
 import { Event, Assignment, ViewState } from '../types';
 import * as googleService from '../services/googleService';
 import ConfirmModal from '../components/ConfirmModal';
+import AddToCalendar from '../components/AddToCalendar';
+import { toDateTimeLocalValue } from '../utils';
 
 interface EventsPageProps {
   events: Event[];
@@ -24,7 +26,8 @@ const EventsPage: React.FC<EventsPageProps> = ({ events, assignments, onNavigate
     description: '',
     startDateTime: '',
     endDateTime: '',
-    location: ''
+    location: '',
+    meetLink: ''
   });
   const [confirmDeleteEvent, setConfirmDeleteEvent] = useState(false);
   const formatEventDateTime = (isoDateTime: string) => {
@@ -50,15 +53,13 @@ const EventsPage: React.FC<EventsPageProps> = ({ events, assignments, onNavigate
   const handleEditEvent = (event: Event) => {
     setSelectedEvent(event);
 
-    const startDate = new Date(event.startDateTime);
-    const endDate = new Date(event.endDateTime);
-
     setEditEventForm({
       title: event.title,
       description: event.description,
-      startDateTime: startDate.toISOString().slice(0, 16),
-      endDateTime: endDate.toISOString().slice(0, 16),
-      location: event.location || ''
+      startDateTime: toDateTimeLocalValue(event.startDateTime),
+      endDateTime: toDateTimeLocalValue(event.endDateTime),
+      location: event.location || '',
+      meetLink: event.meetLink || ''
     });
     setShowEventEditModal(true);
   };
@@ -74,18 +75,11 @@ const EventsPage: React.FC<EventsPageProps> = ({ events, assignments, onNavigate
       startDateTime: new Date(editEventForm.startDateTime).toISOString(),
       endDateTime: new Date(editEventForm.endDateTime).toISOString(),
       location: editEventForm.location.trim(),
+      meetLink: editEventForm.meetLink.trim(),
       updatedAt: new Date().toISOString()
     };
 
     try {
-      await googleService.updateCalendarEvent(updatedEvent.calendarEventId, {
-        title: updatedEvent.title,
-        description: updatedEvent.description,
-        startDateTime: updatedEvent.startDateTime,
-        endDateTime: updatedEvent.endDateTime,
-        attendees: updatedEvent.attendees.map(a => ({ email: a.email })),
-        location: updatedEvent.location
-      });
       await googleService.updateEventRow(spreadsheetId, updatedEvent);
 
       onUpdateEvent(updatedEvent);
@@ -105,13 +99,6 @@ const EventsPage: React.FC<EventsPageProps> = ({ events, assignments, onNavigate
       deletedAt: new Date().toISOString(),
       deletedBy: currentUser?.email || currentUser?.name || 'Unknown'
     };
-
-    // Try to delete from Google Calendar (may already be deleted)
-    try {
-      await googleService.deleteCalendarEvent(selectedEvent.calendarEventId);
-    } catch (error) {
-      console.warn('Calendar event may already be deleted', error);
-    }
 
     onUpdateEvent(deletedEvent);
     setShowEventEditModal(false);
@@ -184,7 +171,6 @@ const EventsPage: React.FC<EventsPageProps> = ({ events, assignments, onNavigate
                   <th className="px-4 sm:px-6 py-4">Event</th>
                   <th className="px-4 sm:px-6 py-4 hidden sm:table-cell">Date & Time</th>
                   <th className="px-4 sm:px-6 py-4 hidden md:table-cell">Location</th>
-                  <th className="px-4 sm:px-6 py-4 hidden md:table-cell">Attendees</th>
                   <th className="px-4 sm:px-6 py-4 hidden sm:table-cell"></th>
                 </tr>
               </thead>
@@ -212,7 +198,6 @@ const EventsPage: React.FC<EventsPageProps> = ({ events, assignments, onNavigate
                       </td>
                       <td className="px-4 sm:px-6 py-4 text-sm text-slate-600 whitespace-nowrap hidden sm:table-cell">{dateStr} at {timeStr}</td>
                       <td className="px-4 sm:px-6 py-4 text-sm text-slate-600 hidden md:table-cell truncate max-w-[160px]">{event.location || 'Virtual'}</td>
-                      <td className="px-4 sm:px-6 py-4 text-sm text-slate-600 hidden md:table-cell">{event.attendees.length || '—'}</td>
                       <td className="px-4 sm:px-6 py-4 hidden sm:table-cell">
                         <div className="flex items-center gap-2" onClick={e => e.stopPropagation()}>
                           {event.meetLink && (
@@ -226,6 +211,7 @@ const EventsPage: React.FC<EventsPageProps> = ({ events, assignments, onNavigate
                               Join
                             </a>
                           )}
+                          <AddToCalendar event={event} />
                           {assignment && (
                             <button
                               onClick={() => onNavigate('assignment-detail', assignment.id)}
@@ -276,15 +262,9 @@ const EventsPage: React.FC<EventsPageProps> = ({ events, assignments, onNavigate
                           <i className="fa-solid fa-location-dot text-slate-400 w-4"></i>
                           {event.location || 'Virtual'}
                         </p>
-                        {event.attendees.length > 0 && (
-                          <p className="flex items-center gap-2">
-                            <i className="fa-solid fa-users text-slate-400 w-4"></i>
-                            {event.attendees.length} attendee{event.attendees.length !== 1 ? 's' : ''}
-                          </p>
-                        )}
                       </div>
 
-                      <div className="flex items-center gap-2 mt-4">
+                      <div className="flex flex-wrap items-center gap-2 mt-4">
                         {event.meetLink && (
                           <a
                             href={event.meetLink}
@@ -294,9 +274,10 @@ const EventsPage: React.FC<EventsPageProps> = ({ events, assignments, onNavigate
                             onClick={(e) => e.stopPropagation()}
                           >
                             <i className="fa-solid fa-video"></i>
-                            Join Meet
+                            Join call
                           </a>
                         )}
+                        <AddToCalendar event={event} />
                         {assignment && (
                           <button
                             onClick={(e) => { e.stopPropagation(); onNavigate('assignment-detail', assignment.id); }}
@@ -492,7 +473,17 @@ const EventsPage: React.FC<EventsPageProps> = ({ events, assignments, onNavigate
                     className="w-full px-4 py-2 rounded-xl border border-slate-200 text-base focus:ring-2 focus:ring-indigo-500"
                     value={editEventForm.location}
                     onChange={e => setEditEventForm({...editEventForm, location: e.target.value})}
-                    placeholder="Virtual (Google Meet)"
+                    placeholder="Virtual"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-500 uppercase mb-1">Video call link</label>
+                  <input
+                    type="url"
+                    className="w-full px-4 py-2 rounded-xl border border-slate-200 text-base focus:ring-2 focus:ring-indigo-500"
+                    value={editEventForm.meetLink}
+                    onChange={e => setEditEventForm({...editEventForm, meetLink: e.target.value})}
+                    placeholder="https://meet.google.com/…"
                   />
                 </div>
               </div>

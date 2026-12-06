@@ -2,6 +2,7 @@
 import React from 'react';
 import { Prompt, Assignment, Submission, Event, PlayableTrack, ViewState, Boca, StatusUpdate, Comment, Collaboration } from '../types';
 import { getPromptStatus, DateFormat, formatDate, getDisplayArtist, trackFromSubmission } from '../utils';
+import AddToCalendar from '../components/AddToCalendar';
 
 interface DashboardProps {
   prompts: Prompt[];
@@ -280,13 +281,16 @@ const Dashboard: React.FC<DashboardProps> = ({ prompts, assignments, submissions
                     className="block w-full bg-green-600 text-white font-bold py-2 rounded-full text-[10px] uppercase tracking-widest hover:bg-green-700 transition-colors text-center"
                   >
                     <i className="fa-solid fa-video mr-2"></i>
-                    Join Meet
+                    Join call
                   </a>
                 ) : (
                   <button className="w-full bg-white text-indigo-900 font-bold py-2 rounded-full text-[10px] uppercase tracking-widest hover:bg-indigo-50 transition-colors">
                     View Details
                   </button>
                 )}
+                <div className="mt-3 flex justify-center">
+                  <AddToCalendar event={upcomingEvent} tone="dark" />
+                </div>
               </section>
             ) : (
               <section className="bg-slate-100 rounded-2xl p-6 border-2 border-dashed border-slate-300">

@@ -11,9 +11,10 @@ const SPREADSHEET_ID = import.meta.env.VITE_SPREADSHEET_ID;
 const ASSIGNMENTS_PARENT_FOLDER_ID = import.meta.env.VITE_ASSIGNMENTS_PARENT_FOLDER_ID;
 
 const isLocalDev = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+// Local dev talks to Sheets directly, so it also needs the spreadsheets scope
 const SCOPES = isLocalDev
-  ? 'openid email profile https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/calendar.events'
-  : 'openid email profile https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/calendar.events';
+  ? 'openid email profile https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/spreadsheets'
+  : 'openid email profile https://www.googleapis.com/auth/drive.file';
 
 let accessToken: string | null = null;
 let tokenClient: any = null;
@@ -1952,119 +1953,6 @@ export const deleteTag = async (spreadsheetId: string, tagName: string): Promise
   }]);
 };
 
-// Calendar API functions
-export const createCalendarEvent = async (eventData: {
-  title: string;
-  description: string;
-  startDateTime: string; // ISO 8601
-  endDateTime: string; // ISO 8601
-  attendees?: { email: string }[];
-  location?: string;
-}): Promise<{ id: string; meetLink?: string }> => {
-  const url = 'https://www.googleapis.com/calendar/v3/calendars/primary/events';
-
-  const calendarEvent = {
-    summary: eventData.title,
-    description: eventData.description,
-    start: {
-      dateTime: eventData.startDateTime,
-      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone
-    },
-    end: {
-      dateTime: eventData.endDateTime,
-      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone
-    },
-    attendees: eventData.attendees || [],
-    location: eventData.location || '',
-    conferenceData: {
-      createRequest: {
-        requestId: Math.random().toString(36).substr(2, 9),
-        conferenceSolutionKey: { type: 'hangoutsMeet' }
-      }
-    }
-  };
-
-  const result = await callGoogleApi(url + '?conferenceDataVersion=1', {
-    method: 'POST',
-    body: JSON.stringify(calendarEvent)
-  });
-
-  return {
-    id: result.id,
-    meetLink: result.hangoutLink || result.conferenceData?.entryPoints?.[0]?.uri
-  };
-};
-
-export const updateCalendarEvent = async (
-  calendarEventId: string,
-  eventData: {
-    title: string;
-    description: string;
-    startDateTime: string;
-    endDateTime: string;
-    attendees?: { email: string }[];
-    location?: string;
-  }
-): Promise<{ meetLink?: string }> => {
-  const url = `https://www.googleapis.com/calendar/v3/calendars/primary/events/${calendarEventId}`;
-
-  const calendarEvent = {
-    summary: eventData.title,
-    description: eventData.description,
-    start: {
-      dateTime: eventData.startDateTime,
-      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone
-    },
-    end: {
-      dateTime: eventData.endDateTime,
-      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone
-    },
-    attendees: eventData.attendees || [],
-    location: eventData.location || ''
-  };
-
-  const result = await callGoogleApi(url, {
-    method: 'PUT',
-    body: JSON.stringify(calendarEvent)
-  });
-
-  return {
-    meetLink: result.hangoutLink || result.conferenceData?.entryPoints?.[0]?.uri
-  };
-};
-
-export const deleteCalendarEvent = async (calendarEventId: string): Promise<void> => {
-  const url = `https://www.googleapis.com/calendar/v3/calendars/primary/events/${calendarEventId}`;
-  await callGoogleApi(url, { method: 'DELETE' });
-};
-
-export const fetchCalendarEvent = async (calendarEventId: string): Promise<{
-  title: string;
-  description: string;
-  startDateTime: string;
-  endDateTime: string;
-  location?: string;
-  meetLink?: string;
-  attendees: EventAttendee[];
-}> => {
-  const url = `https://www.googleapis.com/calendar/v3/calendars/primary/events/${calendarEventId}`;
-  const result = await callGoogleApi(url);
-
-  return {
-    title: result.summary || '',
-    description: result.description || '',
-    startDateTime: result.start?.dateTime || result.start?.date || '',
-    endDateTime: result.end?.dateTime || result.end?.date || '',
-    location: result.location || '',
-    meetLink: result.hangoutLink || result.conferenceData?.entryPoints?.[0]?.uri,
-    attendees: (result.attendees || []).map((a: any) => ({
-      email: a.email,
-      name: a.displayName,
-      responseStatus: a.responseStatus || 'needsAction'
-    }))
-  };
-};
-
 // Events sheet functions
 export const fetchEvents = async (spreadsheetId: string): Promise<Event[]> => {
   const result = await callSheetsGet('Events!A2:O5000');
@@ -2097,36 +1985,23 @@ export const createEvent = async (
     description: string;
     startDateTime: string;
     endDateTime: string;
-    attendees?: string[]; // array of email addresses
     location?: string;
+    meetLink?: string;
     createdBy: string;
   }
 ): Promise<Event> => {
-  // Create the Calendar event first
-  const calendarResult = await createCalendarEvent({
-    title: eventData.title,
-    description: eventData.description,
-    startDateTime: eventData.startDateTime,
-    endDateTime: eventData.endDateTime,
-    attendees: (eventData.attendees || []).map(email => ({ email })),
-    location: eventData.location
-  });
-
-  // Create the event record in our sheet
+  // Events live only in the sheet; campers add them to their own calendars from the app
   const event: Event = {
     id: Math.random().toString(36).substr(2, 9),
     assignmentId: eventData.assignmentId,
-    calendarEventId: calendarResult.id,
+    calendarEventId: '',
     title: eventData.title,
     description: eventData.description,
     startDateTime: eventData.startDateTime,
     endDateTime: eventData.endDateTime,
     location: eventData.location || '',
-    meetLink: calendarResult.meetLink || '',
-    attendees: (eventData.attendees || []).map(email => ({
-      email,
-      responseStatus: 'needsAction' as const
-    })),
+    meetLink: eventData.meetLink || '',
+    attendees: [],
     createdBy: eventData.createdBy,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString()
@@ -2184,28 +2059,6 @@ export const updateEventRow = async (spreadsheetId: string, event: Event) => {
   const sheetRow = rowIndex + 2;
   const range = `Events!A${sheetRow}:O${sheetRow}`;
   return updateSheetRows(spreadsheetId, range, rowValues);
-};
-
-export const syncEventFromCalendar = async (spreadsheetId: string, event: Event): Promise<Event> => {
-  // Fetch latest data from Google Calendar
-  const calendarData = await fetchCalendarEvent(event.calendarEventId);
-
-  // Update our event with the latest data from Calendar
-  const updatedEvent: Event = {
-    ...event,
-    title: calendarData.title,
-    description: calendarData.description,
-    startDateTime: calendarData.startDateTime,
-    endDateTime: calendarData.endDateTime,
-    location: calendarData.location || '',
-    meetLink: calendarData.meetLink || event.meetLink,
-    attendees: calendarData.attendees,
-    updatedAt: new Date().toISOString()
-  };
-
-  // Update the sheet
-  await updateEventRow(spreadsheetId, updatedEvent);
-  return updatedEvent;
 };
 
 // BOCAs
