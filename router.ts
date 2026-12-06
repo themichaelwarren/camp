@@ -5,6 +5,7 @@ import { ViewState } from './types';
 export const PUBLIC_VIEWS: Set<ViewState> = new Set([
   'assignments', 'submissions', 'campers', 'semesters', 'bocas',
   'assignment-detail', 'song-detail', 'camper-detail', 'semester-detail',
+  'privacy', 'terms',
 ]);
 export const PUBLIC_DEFAULT_VIEW: ViewState = 'submissions';
 export function isPublicView(view: ViewState): boolean { return PUBLIC_VIEWS.has(view); }
@@ -55,6 +56,8 @@ const VIEW_TO_SEGMENT: Record<string, string> = {
   changelog: 'whats-new',
   about: 'about',
   feedback: 'feedback',
+  privacy: 'privacy',
+  terms: 'terms',
 };
 
 const DETAIL_VIEW_TO_SEGMENT: Record<string, string> = {
@@ -83,6 +86,8 @@ const SEGMENT_TO_VIEW: Record<string, ViewState> = {
   'whats-new': 'changelog',
   about: 'about',
   feedback: 'feedback',
+  privacy: 'privacy',
+  terms: 'terms',
 };
 
 const SEGMENT_TO_DETAIL_VIEW: Record<string, ViewState> = {
@@ -200,6 +205,8 @@ const VIEW_TITLES: Record<string, string> = {
   changelog: "What's New",
   about: 'About Camp',
   feedback: 'Feedback',
+  privacy: 'Privacy',
+  terms: 'Terms of use',
 };
 
 export function getDefaultPageMeta(view: ViewState): PageMeta {

@@ -33,10 +33,7 @@ and replace the three themes with one Lucy-style look.
   `aud`/`azp` == `VITE_GOOGLE_CLIENT_ID` and that the email is already in `Users` (col C, from the
   existing invite flow) or in an `ADMIN_EMAILS` env var; else 403 `not_invited`, and show a
   friendly "ask for an invite" screen in App. Same check on `/api/send-invite` and issue create.
-- **Public data leaks emails.** `/api/public-data` returns `Users!A2:K` incl. emails (also BOCAs
-  `fromEmail`, StatusUpdates `camperEmail`) to signed-out visitors. The client keys people by
-  email, so stripping needs a small identity refactor — follow-up, but mention it before the
-  privacy policy says otherwise.
+- ~~**Public data leaks emails.**~~ Fixed in step 5 (pseudonyms; private songs no longer sent).
 - **Sheet is link-public.** Server reads (`fetchSheet`, drive proxy) and the client fallback use
   `VITE_GOOGLE_API_KEY`, which only works if the sheet is "anyone with link". Switch server reads
   to the service account; then link sharing can be turned off.
@@ -79,7 +76,12 @@ and replace the three themes with one Lucy-style look.
    lines 14–16; UI in EventsPage, AssignmentDetail (13 refs), App.tsx (11), Dashboard,
    AssignmentsPage (auto-creates the listening-party event), Layout, AboutPage. Keep the
    `calendarEventId` column for old rows; just stop calling Calendar.
-5. **Privacy + Terms pages**, reachable signed out (`/privacy`, `/terms`), linked from the sign-in
+5. ~~**Privacy + Terms pages**~~ Done: `views/LegalPage.tsx` at `/privacy`, `/terms`, readable signed
+   out, linked from sign-in, not-invited screen and footer. **Confirm the contact address**
+   (`CONTACT_EMAIL`, set to `camp@themichaelwarren.com`, the invite sender) actually receives mail.
+   Also fixed both privacy findings instead of disclosing them: `/api/public-data` now sends only
+   Public, non-deleted songs (it sent every row, private ones included, and the browser hid them)
+   and replaces emails with keyed pseudonyms (`functions/lib/privacy.ts`). Original notes:, reachable signed out (`/privacy`, `/terms`), linked from the sign-in
    screen and footer. Model on advantage-lucy `src/pages/Privacy.tsx`. Must describe Drive
    (`drive.file`) use, the Sheet, Resend invite email, and the email visibility above.
 6. **Refresh.** Lucy tokens (advantage-lucy `src/styles/redesign.css`): warm paper `#f6f3ec`,

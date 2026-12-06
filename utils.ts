@@ -320,3 +320,7 @@ export function toDateTimeLocalValue(iso: string): string {
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
+
+/** Signed-out visitors get pseudonyms instead of email addresses (functions/lib/privacy.ts); never show those. */
+export const isHiddenEmail = (email?: string) => !!email && email.endsWith('@hidden.invalid');
+export const visibleEmail = (email?: string) => (isHiddenEmail(email) ? '' : email || '');

@@ -1,6 +1,6 @@
 import React from 'react';
 import { CamperProfile, ViewState } from '../types';
-import { DateFormat, formatDate } from '../utils';
+import { DateFormat, formatDate, visibleEmail } from '../utils';
 import ArtworkImage from '../components/ArtworkImage';
 
 interface CampersPageProps {
@@ -91,9 +91,9 @@ const CampersPage: React.FC<CampersPageProps> = ({ campers, onNavigate, viewMode
                           )}
                         </p>
                         <p className="text-xs text-slate-500 truncate sm:hidden">
-                          {camper.intakeSemester || camper.location || camper.email}
+                          {camper.intakeSemester || camper.location || visibleEmail(camper.email)}
                         </p>
-                        <p className="text-xs text-slate-500 truncate hidden sm:block">{camper.email}</p>
+                        <p className="text-xs text-slate-500 truncate hidden sm:block">{visibleEmail(camper.email)}</p>
                       </div>
                     </div>
                   </td>
@@ -155,7 +155,7 @@ const CampersPage: React.FC<CampersPageProps> = ({ campers, onNavigate, viewMode
                       <span className="ml-2 text-[10px] font-bold uppercase tracking-widest bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded-full align-middle">Visitor</span>
                     )}
                   </h3>
-                  <p className="text-xs text-slate-500">{camper.email}</p>
+                  <p className="text-xs text-slate-500">{visibleEmail(camper.email)}</p>
                 </div>
               </div>
               <div className="space-y-2 text-sm">

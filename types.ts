@@ -214,7 +214,9 @@ export type ViewState =
   | 'playlist-detail'
   | 'changelog'
   | 'about'
-  | 'feedback';
+  | 'feedback'
+  | 'privacy'
+  | 'terms';
 
 export interface GitHubIssue {
   number: number;
