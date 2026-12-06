@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { CamperProfile, Prompt, Assignment, Submission, PlayableTrack, ViewState, Boca, Collaboration } from '../types';
-import { getTerm, getTermSortKey, isCurrentOrFutureTerm, getSeasonStyle, DateFormat, formatDate, getDisplayArtist, trackFromSubmission, getGridStyle } from '../utils';
+import { getTerm, getTermSortKey, isCurrentOrFutureTerm, getSeasonStyle, DateFormat, formatDate, getDisplayArtist, trackFromSubmission, getGridStyle, visibleEmail } from '../utils';
 import ArtworkImage from '../components/ArtworkImage';
 import PlaylistPickerButton from '../components/PlaylistPickerButton';
 
@@ -164,7 +164,7 @@ const CamperDetail: React.FC<CamperDetailProps> = ({ camper, prompts, allPrompts
                 <span className="ml-2 text-xs font-bold uppercase tracking-widest bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full align-middle">Visitor</span>
               )}
             </h2>
-            <p className="text-slate-500 text-xs sm:text-sm mt-0.5 truncate">{camper.email}</p>
+            {visibleEmail(camper.email) && <p className="text-slate-500 text-xs sm:text-sm mt-0.5 truncate">{camper.email}</p>}
             {camper.lastSignedInAt && (
               <p className="text-[11px] text-slate-400 mt-0.5">Last active {new Date(camper.lastSignedInAt).toLocaleDateString()}</p>
             )}

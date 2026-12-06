@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Prompt, Assignment, Submission, ViewState, PromptStatus, CamperProfile, CamperRole, Event, PlayableTrack, Boca, StatusUpdate, Comment, Collaboration, CollaboratorRole, Notification, Playlist } from './types';
 import { buildPath, parsePath, parseHash, resolveShortId, getDefaultPageMeta, updateMetaTags, PageMeta, isPublicView, PUBLIC_DEFAULT_VIEW } from './router';
+import LegalPage from './views/LegalPage';
 import { DateFormat } from './utils';
 import Layout from './components/Layout';
 import Dashboard from './views/Dashboard';
@@ -2061,6 +2062,11 @@ const App: React.FC = () => {
     }
   };
 
+  // Readable signed out (Google's consent screen links here), outside the app chrome
+  if (activeView === 'privacy' || activeView === 'terms') {
+    return <LegalPage page={activeView} onBack={() => navigateTo(isLoggedIn ? 'dashboard' : PUBLIC_DEFAULT_VIEW)} />;
+  }
+
   if (notInvitedEmail !== null) {
     return (
       <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 text-center">
@@ -2088,6 +2094,10 @@ const App: React.FC = () => {
               </button>
             )}
           </div>
+          <p className="mt-8 text-xs text-slate-400 flex justify-center gap-4">
+            <a href="/privacy" className="hover:text-slate-600">Privacy</a>
+            <a href="/terms" className="hover:text-slate-600">Terms</a>
+          </p>
         </div>
       </div>
     );
@@ -2120,6 +2130,10 @@ const App: React.FC = () => {
             <i className="fa-brands fa-google text-2xl"></i>
             Connect with Google
           </button>
+          <p className="mt-8 text-xs text-slate-400 flex justify-center gap-4">
+            <a href="/privacy" className="hover:text-slate-600">Privacy</a>
+            <a href="/terms" className="hover:text-slate-600">Terms</a>
+          </p>
         </div>
       </div>
     );

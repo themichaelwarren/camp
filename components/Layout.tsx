@@ -1015,8 +1015,12 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, onViewChange, isS
           )}
         </div>
 
-        <footer className="border-t border-slate-200 bg-white px-4 md:px-6 py-2 text-[10px] text-slate-400">
-          Build: {import.meta.env.VITE_BUILD_ID || 'dev'}
+        <footer className="border-t border-slate-200 bg-white px-4 md:px-6 py-2 text-[10px] text-slate-400 flex items-center gap-3">
+          <span>Build: {import.meta.env.VITE_BUILD_ID || 'dev'}</span>
+          <span className="ml-auto flex gap-3">
+            <a href="/privacy" className="hover:text-slate-600">Privacy</a>
+            <a href="/terms" className="hover:text-slate-600">Terms</a>
+          </span>
         </footer>
       </main>
 
