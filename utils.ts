@@ -128,7 +128,7 @@ export function getDisplayArtist(submission: Submission, collaborations: Collabo
 
   for (const c of collabs) {
     const role = c.role || 'collaborator';
-    if (role === '' || role === 'collaborator') primaries.push(c.camperName);
+    if (role === 'collaborator') primaries.push(c.camperName);
     else if (role === 'featured') featured.push(c.camperName);
     else if (role === 'producer') producers.push(c.camperName);
   }

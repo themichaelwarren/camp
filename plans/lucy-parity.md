@@ -1,0 +1,85 @@
+# Lucy parity: reliability, Google app publishing, refresh
+
+Branch: `lucy-parity`. Goal: bring Camp up to advantage-lucy's level (one-push deploys,
+type-checked builds, resilient Sheets reads), publish the Google OAuth app out of Testing,
+and replace the three themes with one Lucy-style look.
+
+## Decisions (Michael, 2026-12-06)
+
+1. **Drop Calendar writes.** Remove the `calendar.events` scope (sensitive → would need Google
+   verification). Production scopes become `openid email profile drive.file` only, so publishing
+   needs only brand verification. Listening parties stay as rows in the `Events` sheet and offer
+   "Add to Google Calendar" (calendar.google.com/calendar/render?action=TEMPLATE…) and .ics links.
+   No more auto-created Meet links or RSVP sync.
+2. **Move hosting to Cloudflare Pages + Functions**, like Lucy (push to main = live). Retire the
+   GitHub Pages workflow and the hand-deployed `worker/` (camp-og-worker) proxy.
+3. **Replace the three themes** (default/notebook/modern) with one Lucy-style look, light + dark.
+
+## Done (first commit on this branch)
+
+- 7 TypeScript errors fixed; `npm run build` now runs `tsc --noEmit` first (`npm run typecheck` too).
+- `marked` bundled from npm instead of imported from esm.sh at runtime; output sanitised with
+  DOMPurify (comments/prompts/lyrics were rendered as raw HTML → XSS from any camper).
+- Unused `services/geminiService.ts` and `@google/genai` removed; Vite no longer injects a Gemini
+  key into the bundle. AI Studio leftover importmap (esm.sh React) removed from `index.html`.
+- Dev deps added for the Pages move: `wrangler`, `@cloudflare/workers-types`.
+
+## Findings that shape the remaining work
+
+- **Auth hole — must fix before publishing.** `/api/sheets` accepts any valid Google access token
+  (any account, any app) and gives full read/write on the spreadsheet via the service account.
+  Sign-in self-appends to `Users` as a camper, so today the Testing-mode test-user list is the
+  only gate. Once published, anyone could read/write. Plan: in the function, check tokeninfo
+  `aud`/`azp` == `VITE_GOOGLE_CLIENT_ID` and that the email is already in `Users` (col C, from the
+  existing invite flow) or in an `ADMIN_EMAILS` env var; else 403 `not_invited`, and show a
+  friendly "ask for an invite" screen in App. Same check on `/api/send-invite` and issue create.
+- **Public data leaks emails.** `/api/public-data` returns `Users!A2:K` incl. emails (also BOCAs
+  `fromEmail`, StatusUpdates `camperEmail`) to signed-out visitors. The client keys people by
+  email, so stripping needs a small identity refactor — follow-up, but mention it before the
+  privacy policy says otherwise.
+- **Sheet is link-public.** Server reads (`fetchSheet`, drive proxy) and the client fallback use
+  `VITE_GOOGLE_API_KEY`, which only works if the sheet is "anyone with link". Switch server reads
+  to the service account; then link sharing can be turned off.
+- **Tailwind from cdn.tailwindcss.com** (runtime JIT, "not for production"). Move to build-time
+  Tailwind (`@tailwindcss/vite`) as part of the refresh; watch for dynamically built class names.
+- No Sheets resilience: 10–15 s polling, no "last good" copy. Port Lucy's ideas
+  (advantage-lucy `functions/lib/sheets.ts`, `edgeCache.ts`): one `batchGet` for public data
+  (6 reads → 1), Cache API copy, week-long last-good fallback when Google refuses.
+
+## Remaining steps
+
+1. **Functions port.** `worker/src/index.ts` → `functions/api/[[route]].ts` + `functions/lib/*`
+   (sheets proxy, public-data, drive, lyrics, send-invite, github issues). OG-tag injection for
+   `/songs/*`, `/prompts/*`, `/assignments/*` via functions that read `env.ASSETS` index.html.
+   `public/_redirects`: `/* /index.html 200`; `functions/_routes.json` includes `/api/*` and the
+   three detail prefixes. `vite.config.ts` `base` → `'/'` (router reads BASE_URL, so routes
+   follow); fix og-image path `/camp/images/og-card.png` in index.html; drop `cp dist/index.html
+   dist/404.html`; delete `worker/`. `wrangler.toml` with `pages_build_output_dir = "dist"`.
+2. **Auth gate** (above) + not-invited screen.
+3. **Sheets resilience** (above).
+4. **Calendar removal.** googleService.ts ~1964–2215 (create/update/delete/fetch/sync), SCOPES
+   lines 14–16; UI in EventsPage, AssignmentDetail (13 refs), App.tsx (11), Dashboard,
+   AssignmentsPage (auto-creates the listening-party event), Layout, AboutPage. Keep the
+   `calendarEventId` column for old rows; just stop calling Calendar.
+5. **Privacy + Terms pages**, reachable signed out (`/privacy`, `/terms`), linked from the sign-in
+   screen and footer. Model on advantage-lucy `src/pages/Privacy.tsx`. Must describe Drive
+   (`drive.file`) use, the Sheet, Resend invite email, and the email visibility above.
+6. **Refresh.** Lucy tokens (advantage-lucy `src/styles/redesign.css`): warm paper `#f6f3ec`,
+   surface `#fffdf9`, ink `#1d1b16`, muted `#6b665b`, border `#ddd6c8`, one accent, radius
+   10/18/32 px, pill buttons, Jost + Space Mono. Replace the `[data-skin]` CSS (~1000 lines in
+   index.html; App.tsx pins `visualTheme = 'modern'`) and the theme picker in Settings; keep
+   light/dark/system.
+7. **CI + docs.** Replace `.github/workflows/static.yml` with a typecheck+build check on push/PR.
+   Write `docs/DEPLOY.md` like Lucy's (env names only, rollback, after-deploy checks).
+
+## Owner steps (dashboards — can't be done from the repo)
+
+- Cloudflare: create Pages project from this repo (build `npm run build`, output `dist`), set
+  vars/secrets (`VITE_GOOGLE_CLIENT_ID`, `VITE_GOOGLE_API_KEY`, `VITE_GOOGLE_APP_ID`,
+  `VITE_SPREADSHEET_ID`, `VITE_ASSIGNMENTS_PARENT_FOLDER_ID`, `SPREADSHEET_ID`,
+  `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY`, `GITHUB_PAT`,
+  `RESEND_API_KEY`, `ADMIN_EMAILS`), move `camp.themichaelwarren.com` from the worker route to
+  the Pages project.
+- Google Cloud: remove `calendar.events` from the consent screen; add homepage, privacy and terms
+  URLs; verify the domain; add the Pages origin to the OAuth client's JS origins; Publish app.
+- After cut-over: turn off the sheet's link sharing; delete the camp-og-worker.

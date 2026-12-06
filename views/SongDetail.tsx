@@ -597,7 +597,7 @@ const SongDetail: React.FC<SongDetailProps> = ({ submission, assignment, prompt,
             <p className="text-sm mt-1">
               {(() => {
                 const segments = getArtistSegments(submission, collaborations);
-                const primaries = segments.filter(s => !s.role || s.role === '' || s.role === 'collaborator');
+                const primaries = segments.filter(s => !s.role || s.role === 'collaborator');
                 const featured = segments.filter(s => s.role === 'featured');
                 const producers = segments.filter(s => s.role === 'producer');
 

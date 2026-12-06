@@ -1,38 +1,19 @@
-import React, { useEffect, useState } from 'react';
+import React, { useMemo } from 'react';
+import { marked } from 'marked';
+import DOMPurify from 'dompurify';
 
 interface MarkdownPreviewProps {
   content: string;
   className?: string;
 }
 
-// Import marked dynamically
-let marked: any = null;
-
+// Bundled (no runtime CDN import) and sanitised: comments, prompts and
+// lyrics are written by other campers, so their HTML must not run scripts.
 const MarkdownPreview: React.FC<MarkdownPreviewProps> = ({ content, className = '' }) => {
-  const [html, setHtml] = useState('');
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    const loadMarked = async () => {
-      if (!marked) {
-        const markedModule = await import('https://esm.sh/marked@11.1.1');
-        marked = markedModule.marked;
-      }
-      setIsLoading(false);
-    };
-    loadMarked();
-  }, []);
-
-  useEffect(() => {
-    if (!isLoading && marked) {
-      const rendered = marked.parse(content || '', { breaks: true, gfm: true });
-      setHtml(rendered);
-    }
-  }, [content, isLoading]);
-
-  if (isLoading) {
-    return <div className={className}>Loading preview...</div>;
-  }
+  const html = useMemo(
+    () => DOMPurify.sanitize(marked.parse(content || '', { breaks: true, gfm: true, async: false }) as string),
+    [content]
+  );
 
   return (
     <div
