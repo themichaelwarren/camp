@@ -66,7 +66,12 @@ and replace the three themes with one Lucy-style look.
    session. Local dev still talks to Sheets directly, so the gate only applies on the deployed
    site. **Before publishing, check the `Users` tab for strangers**: everyone who ever signed in
    was self-added there and now counts as invited.
-3. **Sheets resilience** (above).
+3. ~~**Sheets resilience**~~ Done: `functions/lib/sheets.ts` `cachedRead`: short shared copy
+   (proxy `batchGet` 10 s, public data 60 s, link previews 300 s) invalidated by any save
+   (`markSheetChanged` generation key), plus a week-long last-good copy served on 429/5xx/network
+   failure (`X-Camp-Stale: 1` on proxied polls). `get`/`metadata` stay uncached because the app
+   reads with them right before row-position writes. Cache API is per data centre and is a no-op
+   on `*.pages.dev`, so test caching on the custom domain.
 4. **Calendar removal.** googleService.ts ~1964–2215 (create/update/delete/fetch/sync), SCOPES
    lines 14–16; UI in EventsPage, AssignmentDetail (13 refs), App.tsx (11), Dashboard,
    AssignmentsPage (auto-creates the listening-party event), Layout, AboutPage. Keep the
