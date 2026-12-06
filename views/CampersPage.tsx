@@ -84,10 +84,10 @@ const CampersPage: React.FC<CampersPageProps> = ({ campers, onNavigate, viewMode
                         </div>
                       )}
                       <div className="min-w-0">
-                        <p className="font-semibold text-slate-800 truncate">
-                          {camper.name || 'Unknown'}
+                        <p className="font-semibold text-slate-800 flex items-center min-w-0">
+                          <span className="truncate">{camper.name || 'Unknown'}</span>
                           {camper.role === 'visitor' && (
-                            <span className="ml-2 text-[10px] font-bold uppercase tracking-widest bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded-full align-middle">Visitor</span>
+                            <span className="ml-2 shrink-0 text-[10px] font-bold uppercase tracking-widest bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded-full">Visitor</span>
                           )}
                         </p>
                         <p className="text-xs text-slate-500 truncate sm:hidden">

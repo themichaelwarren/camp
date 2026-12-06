@@ -147,7 +147,7 @@ const Comment: React.FC<CommentProps> = ({
               <p className="text-sm text-slate-700 whitespace-pre-wrap break-words">
                 {parseMentions(comment.text, campers).map((seg, i) =>
                   seg.type === 'mention' ? (
-                    <span key={i} className="font-semibold text-indigo-600" style={{ color: '#4f46e5' }}>@{seg.value}</span>
+                    <span key={i} className="font-semibold text-indigo-600">@{seg.value}</span>
                   ) : (
                     <span key={i}>{seg.value}</span>
                   )
