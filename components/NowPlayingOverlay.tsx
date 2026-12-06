@@ -504,6 +504,7 @@ const NowPlayingOverlay: React.FC<NowPlayingOverlayProps> = ({
         {!isCompact && (
           <button
             onClick={onClose}
+            title="Minimize player"
             className={`absolute top-3 right-3 z-10 w-8 h-8 rounded-full bg-slate-200/80 hover:bg-slate-300 flex items-center justify-center text-slate-400 hover:text-slate-600 active:scale-95 transition-all ${showStickyMini ? 'hidden md:flex' : ''}`}
           >
             <i className="fa-solid fa-chevron-down text-sm"></i>
@@ -514,7 +515,7 @@ const NowPlayingOverlay: React.FC<NowPlayingOverlayProps> = ({
         {showStickyMini && !isCompact && (
           <div className="bg-slate-100 border-b border-slate-200 md:hidden flex-shrink-0">
               <div className="flex items-center gap-3 px-3 py-2">
-                <button onClick={handleExpandPlayer} className="w-7 h-7 rounded-full bg-slate-200/80 hover:bg-slate-300 flex items-center justify-center text-slate-400 hover:text-slate-600 active:scale-95 transition-all flex-shrink-0">
+                <button onClick={handleExpandPlayer} title="Expand player" className="w-7 h-7 rounded-full bg-slate-200/80 hover:bg-slate-300 flex items-center justify-center text-slate-400 hover:text-slate-600 active:scale-95 transition-all flex-shrink-0">
                   <i className="fa-solid fa-chevron-down text-xs"></i>
                 </button>
                 <button onClick={handleExpandPlayer} className="flex items-center gap-3 flex-1 min-w-0">
@@ -539,13 +540,13 @@ const NowPlayingOverlay: React.FC<NowPlayingOverlayProps> = ({
                   </div>
                 </button>
                 <div className="flex items-center gap-0.5 flex-shrink-0">
-                  <button onClick={() => onPlayPrevious?.()} disabled={!hasHistory} className={`w-8 h-8 rounded-full flex items-center justify-center transition-all ${hasHistory ? 'text-slate-600 hover:bg-slate-200' : 'text-slate-300'}`}>
+                  <button onClick={() => onPlayPrevious?.()} title="Previous" disabled={!hasHistory} className={`w-8 h-8 rounded-full flex items-center justify-center transition-all ${hasHistory ? 'text-slate-600 hover:bg-slate-200' : 'text-slate-300'}`}>
                     <i className="fa-solid fa-backward-step text-xs"></i>
                   </button>
-                  <button onClick={togglePlayPause} disabled={isLoading} className={`w-10 h-10 rounded-full bg-indigo-600 text-white flex items-center justify-center shadow-sm ${isLoading ? 'opacity-50' : 'hover:bg-indigo-700 active:scale-95'} transition-all`}>
+                  <button onClick={togglePlayPause} title={isPlaying ? 'Pause' : 'Play'} disabled={isLoading} className={`w-10 h-10 rounded-full bg-indigo-600 text-white flex items-center justify-center shadow-sm ${isLoading ? 'opacity-50' : 'hover:bg-indigo-700 active:scale-95'} transition-all`}>
                     <i className={`fa-solid ${isLoading ? 'fa-spinner fa-spin' : isPlaying ? 'fa-pause' : 'fa-play ml-0.5'} text-sm`}></i>
                   </button>
-                  <button onClick={onPlayNext} className={`w-8 h-8 rounded-full flex items-center justify-center transition-all ${queue.length > 0 ? 'text-slate-600 hover:bg-slate-200' : 'text-slate-300'}`} disabled={queue.length === 0}>
+                  <button onClick={onPlayNext} title="Next" className={`w-8 h-8 rounded-full flex items-center justify-center transition-all ${queue.length > 0 ? 'text-slate-600 hover:bg-slate-200' : 'text-slate-300'}`} disabled={queue.length === 0}>
                     <i className="fa-solid fa-forward-step text-xs"></i>
                   </button>
                 </div>
@@ -560,7 +561,7 @@ const NowPlayingOverlay: React.FC<NowPlayingOverlayProps> = ({
                   </span>
                 )}
                 {onToggleFavorite && player.submissionId && (
-                  <button onClick={() => onToggleFavorite(player.submissionId!)} className={`w-7 h-7 rounded-full flex items-center justify-center transition-all ${isFavorited ? 'text-red-500' : 'text-slate-300 hover:text-red-400'}`}>
+                  <button onClick={() => onToggleFavorite(player.submissionId!)} title={isFavorited ? 'Remove from favorites' : 'Add to favorites'} className={`w-7 h-7 rounded-full flex items-center justify-center transition-all ${isFavorited ? 'text-red-500' : 'text-slate-300 hover:text-red-400'}`}>
                     <i className={`${isFavorited ? 'fa-solid' : 'fa-regular'} fa-heart text-xs`}></i>
                   </button>
                 )}
@@ -570,18 +571,18 @@ const NowPlayingOverlay: React.FC<NowPlayingOverlayProps> = ({
                   </button>
                 )}
                 {lyricsDocUrl && (
-                  <button onClick={() => { if (sidePanel === 'lyrics' && showQueue) { setShowQueue(false); } else { setSidePanel('lyrics'); setShowQueue(true); } }} className={`w-7 h-7 rounded-full flex items-center justify-center transition-all ${showQueue && sidePanel === 'lyrics' ? 'text-indigo-600' : 'text-slate-300 hover:text-slate-500'}`}>
+                  <button onClick={() => { if (sidePanel === 'lyrics' && showQueue) { setShowQueue(false); } else { setSidePanel('lyrics'); setShowQueue(true); } }} title={showQueue && sidePanel === 'lyrics' ? 'Hide lyrics' : 'Show lyrics'} className={`w-7 h-7 rounded-full flex items-center justify-center transition-all ${showQueue && sidePanel === 'lyrics' ? 'text-indigo-600' : 'text-slate-300 hover:text-slate-500'}`}>
                     <i className="fa-solid fa-align-left text-xs"></i>
                   </button>
                 )}
-                <button onClick={() => { if (sidePanel === 'queue' && showQueue) { setShowQueue(false); } else { setSidePanel('queue'); setShowQueue(true); } }} className={`w-7 h-7 rounded-full flex items-center justify-center transition-all ${showQueue && sidePanel === 'queue' ? 'text-indigo-600' : 'text-slate-300 hover:text-slate-500'}`}>
+                <button onClick={() => { if (sidePanel === 'queue' && showQueue) { setShowQueue(false); } else { setSidePanel('queue'); setShowQueue(true); } }} title={showQueue && sidePanel === 'queue' ? 'Hide queue' : 'Show queue'} className={`w-7 h-7 rounded-full flex items-center justify-center transition-all ${showQueue && sidePanel === 'queue' ? 'text-indigo-600' : 'text-slate-300 hover:text-slate-500'}`}>
                   <i className="fa-solid fa-list text-xs"></i>
                 </button>
-                <button onClick={isJukeboxMode ? onStopJukebox : onStartJukebox} className={`w-7 h-7 rounded-full flex items-center justify-center transition-all ${isJukeboxMode ? 'text-amber-500' : 'text-slate-300 hover:text-slate-500'}`}>
+                <button onClick={isJukeboxMode ? onStopJukebox : onStartJukebox} title={isJukeboxMode ? 'Stop radio' : 'Start radio'} className={`w-7 h-7 rounded-full flex items-center justify-center transition-all ${isJukeboxMode ? 'text-amber-500' : 'text-slate-300 hover:text-slate-500'}`}>
                   <i className="fa-solid fa-radio text-xs"></i>
                 </button>
                 {player.submissionId && (
-                  <button onClick={handleShare} className={`w-7 h-7 rounded-full flex items-center justify-center transition-all ${showCopied ? 'text-green-500' : 'text-slate-300 hover:text-slate-500'}`}>
+                  <button onClick={handleShare} title={showCopied ? 'Link copied!' : 'Copy link to song'} className={`w-7 h-7 rounded-full flex items-center justify-center transition-all ${showCopied ? 'text-green-500' : 'text-slate-300 hover:text-slate-500'}`}>
                     <i className={`fa-solid ${showCopied ? 'fa-check' : 'fa-share-from-square'} text-xs`}></i>
                   </button>
                 )}
@@ -606,7 +607,7 @@ const NowPlayingOverlay: React.FC<NowPlayingOverlayProps> = ({
             <div className="flex flex-col h-full px-3 py-2">
               <div className="flex items-center gap-3">
                 {/* Close */}
-                <button onClick={onClose} className="w-7 h-7 rounded-full bg-slate-200/80 hover:bg-slate-300 flex items-center justify-center text-slate-400 hover:text-slate-600 active:scale-95 transition-all flex-shrink-0">
+                <button onClick={onClose} title="Minimize player" className="w-7 h-7 rounded-full bg-slate-200/80 hover:bg-slate-300 flex items-center justify-center text-slate-400 hover:text-slate-600 active:scale-95 transition-all flex-shrink-0">
                   <i className="fa-solid fa-chevron-down text-xs"></i>
                 </button>
                 {/* Tiny artwork */}
@@ -636,14 +637,14 @@ const NowPlayingOverlay: React.FC<NowPlayingOverlayProps> = ({
                 </div>
                 {/* Compact transport */}
                 <div className="flex items-center gap-1 flex-shrink-0">
-                  <button onClick={togglePlayPause} disabled={isLoading} className={`w-10 h-10 rounded-full bg-indigo-600 text-white flex items-center justify-center shadow-sm ${isLoading ? 'opacity-50' : 'hover:bg-indigo-700 active:scale-95'} transition-all`}>
+                  <button onClick={togglePlayPause} title={isPlaying ? 'Pause' : 'Play'} disabled={isLoading} className={`w-10 h-10 rounded-full bg-indigo-600 text-white flex items-center justify-center shadow-sm ${isLoading ? 'opacity-50' : 'hover:bg-indigo-700 active:scale-95'} transition-all`}>
                     <i className={`fa-solid ${isLoading ? 'fa-spinner fa-spin' : isPlaying ? 'fa-pause' : 'fa-play ml-0.5'} text-sm`}></i>
                   </button>
-                  <button onClick={onPlayNext} className={`w-8 h-8 rounded-full flex items-center justify-center transition-all ${queue.length > 0 ? 'text-slate-600 hover:bg-slate-200' : 'text-slate-400'}`} disabled={queue.length === 0}>
+                  <button onClick={onPlayNext} title="Next" className={`w-8 h-8 rounded-full flex items-center justify-center transition-all ${queue.length > 0 ? 'text-slate-600 hover:bg-slate-200' : 'text-slate-400'}`} disabled={queue.length === 0}>
                     <i className="fa-solid fa-forward-step text-xs"></i>
                   </button>
                   {onToggleFavorite && player.submissionId && (
-                    <button onClick={() => onToggleFavorite(player.submissionId!)} className={`w-8 h-8 rounded-full flex items-center justify-center transition-all ${isFavorited ? 'text-red-500' : 'text-slate-300 hover:text-red-400'}`}>
+                    <button onClick={() => onToggleFavorite(player.submissionId!)} title={isFavorited ? 'Remove from favorites' : 'Add to favorites'} className={`w-8 h-8 rounded-full flex items-center justify-center transition-all ${isFavorited ? 'text-red-500' : 'text-slate-300 hover:text-red-400'}`}>
                       <i className={`${isFavorited ? 'fa-solid' : 'fa-regular'} fa-heart text-xs`}></i>
                     </button>
                   )}
@@ -844,6 +845,7 @@ const NowPlayingOverlay: React.FC<NowPlayingOverlayProps> = ({
                 <div className={`flex items-center w-full ${isShort ? 'justify-start gap-3 py-1' : 'justify-center gap-6 xl:gap-8 py-3'}`}>
                   <button
                     onClick={() => onPlayPrevious?.()}
+                    title="Previous"
                     className={`rounded-full flex items-center justify-center transition-colors ${hasHistory ? 'text-slate-700 hover:text-indigo-600' : 'text-slate-400 cursor-not-allowed'} ${isShort ? 'w-8 h-8' : 'w-11 h-11 xl:w-12 xl:h-12'}`}
                     disabled={!hasHistory}
                   >
@@ -851,6 +853,7 @@ const NowPlayingOverlay: React.FC<NowPlayingOverlayProps> = ({
                   </button>
                   <button
                     onClick={togglePlayPause}
+                    title={isPlaying ? 'Pause' : 'Play'}
                     disabled={isLoading}
                     className={`rounded-full bg-indigo-600 text-white flex items-center justify-center shadow-lg ${isLoading ? 'opacity-50' : 'hover:bg-indigo-700 hover:scale-105 active:scale-95'} transition-all ${isShort ? 'w-12 h-12' : 'w-16 h-16 xl:w-20 xl:h-20'}`}
                   >
@@ -858,6 +861,7 @@ const NowPlayingOverlay: React.FC<NowPlayingOverlayProps> = ({
                   </button>
                   <button
                     onClick={onPlayNext}
+                    title="Next"
                     className={`rounded-full flex items-center justify-center transition-all ${isShort ? 'w-8 h-8' : 'w-11 h-11 xl:w-12 xl:h-12'} ${queue.length > 0 ? 'text-slate-600 hover:text-slate-800 hover:bg-slate-200 active:scale-95' : 'text-slate-400 cursor-not-allowed'}`}
                     disabled={queue.length === 0}
                   >
