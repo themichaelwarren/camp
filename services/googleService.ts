@@ -113,6 +113,21 @@ export const trySilentSignIn = (hint?: string) => {
   }
 };
 
+/** Forget this browser's Google session without revoking it or reloading the page. */
+export const endSession = () => {
+  clearCachedToken();
+  accessToken = null;
+  window.localStorage.removeItem('camp-auth');
+};
+
+/** The signed-in Google account isn't on Camp's invite list (the server answered 403 not_invited). */
+export class NotInvitedError extends Error {
+  constructor(public email: string) {
+    super(`${email} hasn't been invited to Camp`);
+    this.name = 'NotInvitedError';
+  }
+}
+
 export const logout = () => {
   clearCachedToken();
   if (accessToken) {
@@ -217,7 +232,8 @@ const callSheetsProxy = async (action: string, params: Record<string, any> = {})
   });
   if (!response.ok) {
     const error = await response.json().catch(() => ({ error: { message: 'Unknown error' } }));
-    throw new Error(error.error?.message || 'Sheets proxy call failed');
+    if (response.status === 403 && error.error === 'not_invited') throw new NotInvitedError(error.email || '');
+    throw new Error(error.error?.message || error.error || 'Sheets proxy call failed');
   }
   return response.json();
 };

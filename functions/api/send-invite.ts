@@ -3,15 +3,14 @@
  * (the Users row) is written by the app; this only sends the email.
  */
 import type { CampFunction } from '../lib/env';
-import { verifyCallerToken } from '../lib/caller';
+import { requireMember } from '../lib/caller';
 import { esc, json } from '../lib/http';
 
 const APP_URL = 'https://camp.themichaelwarren.com';
 
 export const onRequestPost: CampFunction = async ({ request, env }) => {
-  if (!(await verifyCallerToken(request.headers.get('Authorization')))) {
-    return json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  const caller = await requireMember(request, env);
+  if ('response' in caller) return caller.response;
 
   const body = await request.json() as { email: string; name?: string; role: 'camper' | 'visitor' };
   if (!body.email?.trim()) return json({ error: 'Email is required' }, { status: 400 });
