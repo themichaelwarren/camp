@@ -14,8 +14,9 @@ dist-ssr
 .env
 .env.*
 
-# Wrangler
-worker/.wrangler/
+# Wrangler (local Pages dev state and secrets)
+.wrangler/
+.dev.vars
 
 # Editor directories and files
 .vscode/*

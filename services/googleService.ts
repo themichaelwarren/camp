@@ -997,36 +997,11 @@ const parseStatusUpdateRow = (row: any[]): StatusUpdate => ({
 });
 
 export const fetchPublicData = async () => {
-  // Try Worker proxy first (hides spreadsheet ID), fall back to direct API for local dev
-  let rawData: { assignments: any[][]; submissions: any[][]; campers: any[][]; collaborators: any[][]; bocas: any[][]; statusUpdates: any[][] };
-
-  try {
-    const resp = await fetch('/api/public-data');
-    if (resp.ok) {
-      rawData = await resp.json();
-    } else {
-      throw new Error('Worker unavailable');
-    }
-  } catch {
-    // Fallback: direct Sheets API for local dev
-    const ranges = [
-      'Assignments!A2:N1000', 'Submissions!A2:S1000', 'Users!A2:K1000',
-      'Collaborators!A2:F5000', 'BOCAs!A2:E5000', 'StatusUpdates!A2:E5000'
-    ];
-    const rangeParams = ranges.map(r => `ranges=${encodeURIComponent(r)}`).join('&');
-    const url = `https://sheets.googleapis.com/v4/spreadsheets/${SPREADSHEET_ID}/values:batchGet?${rangeParams}&key=${API_KEY}`;
-    const resp = await fetch(url);
-    if (!resp.ok) throw new Error('Failed to fetch public data');
-    const result = await resp.json();
-    rawData = {
-      assignments: result.valueRanges[0].values || [],
-      submissions: result.valueRanges[1].values || [],
-      campers: result.valueRanges[2].values || [],
-      collaborators: result.valueRanges[3].values || [],
-      bocas: result.valueRanges[4].values || [],
-      statusUpdates: result.valueRanges[5].values || []
-    };
-  }
+  // Local dev has no Functions running, so it reads the live site's endpoint
+  const url = isLocalDev ? 'https://camp.themichaelwarren.com/api/public-data' : '/api/public-data';
+  const resp = await fetch(url);
+  if (!resp.ok) throw new Error(`Failed to fetch public data (${resp.status})`);
+  const rawData: { assignments: any[][]; submissions: any[][]; campers: any[][]; collaborators: any[][]; bocas: any[][]; statusUpdates: any[][] } = await resp.json();
 
   return {
     prompts: [] as Prompt[],

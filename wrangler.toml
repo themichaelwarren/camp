@@ -1,0 +1,5 @@
+name = "camp"
+compatibility_date = "2026-12-01"
+pages_build_output_dir = "dist"
+
+# Variables and secrets are set in the Cloudflare Pages dashboard (see docs/DEPLOY.md).

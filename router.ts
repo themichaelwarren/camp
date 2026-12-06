@@ -11,10 +11,9 @@ export function isPublicView(view: ViewState): boolean { return PUBLIC_VIEWS.has
 
 // --- Base Path ---
 
-// Vite injects BASE_URL from the `base` config: '/camp/' in production, '/' in dev.
+// Vite injects BASE_URL from the `base` config ('/'); kept so a sub-path deploy still works.
 const RAW_BASE = import.meta.env.BASE_URL || '/';
 export const BASE_PATH = RAW_BASE.endsWith('/') ? RAW_BASE.slice(0, -1) : RAW_BASE;
-// production: '/camp', dev: ''
 
 // --- Slug Utilities ---
 

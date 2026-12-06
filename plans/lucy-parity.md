@@ -48,7 +48,12 @@ and replace the three themes with one Lucy-style look.
 
 ## Remaining steps
 
-1. **Functions port.** `worker/src/index.ts` → `functions/api/[[route]].ts` + `functions/lib/*`
+1. ~~**Functions port.**~~ Done: one file per endpoint under `functions/api/`, link previews in
+   `functions/{songs,prompts,assignments}/[[path]].ts`, `/camp/*` → `/:splat` 301 in
+   `public/_redirects` (old shared links), SPA fallback is Pages' default (no 404.html). Functions
+   read `VITE_SPREADSHEET_ID` / `VITE_GOOGLE_API_KEY` (Pages gives dashboard vars to both), so the
+   separate `SPREADSHEET_ID` secret isn't needed. Server sheet reads use the service account.
+   Original notes: `worker/src/index.ts` → `functions/api/[[route]].ts` + `functions/lib/*`
    (sheets proxy, public-data, drive, lyrics, send-invite, github issues). OG-tag injection for
    `/songs/*`, `/prompts/*`, `/assignments/*` via functions that read `env.ASSETS` index.html.
    `public/_redirects`: `/* /index.html 200`; `functions/_routes.json` includes `/api/*` and the
@@ -76,7 +81,7 @@ and replace the three themes with one Lucy-style look.
 
 - Cloudflare: create Pages project from this repo (build `npm run build`, output `dist`), set
   vars/secrets (`VITE_GOOGLE_CLIENT_ID`, `VITE_GOOGLE_API_KEY`, `VITE_GOOGLE_APP_ID`,
-  `VITE_SPREADSHEET_ID`, `VITE_ASSIGNMENTS_PARENT_FOLDER_ID`, `SPREADSHEET_ID`,
+  `VITE_SPREADSHEET_ID`, `VITE_ASSIGNMENTS_PARENT_FOLDER_ID`,
   `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY`, `GITHUB_PAT`,
   `RESEND_API_KEY`, `ADMIN_EMAILS`), move `camp.themichaelwarren.com` from the worker route to
   the Pages project.

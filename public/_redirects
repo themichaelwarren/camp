@@ -1,0 +1,3 @@
+# The app used to live under /camp/ (GitHub Pages); keep old shared links working
+/camp /  301
+/camp/* /:splat 301
