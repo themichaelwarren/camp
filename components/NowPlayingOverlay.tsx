@@ -946,7 +946,7 @@ const NowPlayingOverlay: React.FC<NowPlayingOverlayProps> = ({
                         {/* Red delete zone revealed behind the item */}
                         {isMobile && touchDragging === null && (
                           <div className="absolute inset-y-0 right-0 left-0 bg-red-500 flex items-center justify-end text-white">
-                            <button
+                            <button title="Remove from queue"
                               onClick={() => handleSwipeDelete(i)}
                               className="w-[72px] h-full flex items-center justify-center"
                             >
@@ -1016,7 +1016,7 @@ const NowPlayingOverlay: React.FC<NowPlayingOverlayProps> = ({
                           <p className={`text-slate-500 truncate ${isShort ? 'text-[10px]' : 'text-xs'}`}>{track.artist}{track.assignmentTitle ? ` · ${track.assignmentTitle}` : ''}</p>
                         </div>
                         {!isMobile && (
-                          <button
+                          <button title="Remove from queue"
                             onClick={() => onRemoveFromQueue(i)}
                             className="text-slate-300 hover:text-red-400 transition-colors opacity-0 group-hover:opacity-100"
                           >
@@ -1073,7 +1073,7 @@ const NowPlayingOverlay: React.FC<NowPlayingOverlayProps> = ({
                   placeholder="Playlist name..."
                   className="flex-1 text-sm border border-slate-200 rounded-lg px-2.5 py-1.5 outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
                 />
-                <button
+                <button title="Create playlist"
                   onClick={() => {
                     if (newPlaylistTitle.trim()) {
                       onCreatePlaylist(newPlaylistTitle.trim());

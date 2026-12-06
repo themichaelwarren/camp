@@ -414,7 +414,7 @@ const EventsPage: React.FC<EventsPageProps> = ({ events, assignments, onNavigate
           <div className="bg-white rounded-3xl w-full max-w-xl max-h-[90vh] shadow-2xl overflow-hidden flex flex-col animate-in fade-in zoom-in-95" onClick={e => e.stopPropagation()}>
             <div className="p-6 border-b border-slate-100 flex justify-between items-center shrink-0">
               <h3 className="font-bold text-xl text-slate-800">Edit Event</h3>
-              <button onClick={() => setShowEventEditModal(false)} className="text-slate-400 hover:text-slate-600">
+              <button title="Close" onClick={() => setShowEventEditModal(false)} className="text-slate-400 hover:text-slate-600">
                 <i className="fa-solid fa-xmark"></i>
               </button>
             </div>
@@ -493,7 +493,7 @@ const EventsPage: React.FC<EventsPageProps> = ({ events, assignments, onNavigate
                   <button type="submit" className="flex-1 bg-indigo-600 text-white py-3 rounded-xl font-bold hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-100">
                     Save Event Changes
                   </button>
-                  <button
+                  <button title="Delete event"
                     type="button"
                     onClick={() => setConfirmDeleteEvent(true)}
                     className="px-5 py-3 rounded-xl font-bold text-red-600 bg-red-50 hover:bg-red-100 transition-colors"

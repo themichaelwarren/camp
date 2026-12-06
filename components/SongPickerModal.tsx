@@ -50,7 +50,7 @@ const SongPickerModal: React.FC<SongPickerModalProps> = ({ submissions, assignme
         <div className="p-5 border-b border-slate-200">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-lg font-bold text-slate-800">Add Songs</h3>
-            <button onClick={onClose} className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center hover:bg-slate-200 transition-colors">
+            <button title="Close" onClick={onClose} className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center hover:bg-slate-200 transition-colors">
               <i className="fa-solid fa-xmark text-slate-500 text-sm"></i>
             </button>
           </div>

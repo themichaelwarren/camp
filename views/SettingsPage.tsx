@@ -155,7 +155,7 @@ const SettingsPage: React.FC<SettingsPageProps> = ({ themePreference, onThemeCha
               <div className="flex items-center gap-2 p-2 bg-green-50 border border-green-200 rounded-xl">
                 <i className="fa-brands fa-google-drive text-green-600"></i>
                 <span className="text-sm text-green-700 font-medium truncate flex-1">{driveProfilePhoto.name}</span>
-                <button type="button" onClick={() => setDriveProfilePhoto(null)} className="text-slate-400 hover:text-slate-600 text-xs">
+                <button title="Remove photo" type="button" onClick={() => setDriveProfilePhoto(null)} className="text-slate-400 hover:text-slate-600 text-xs">
                   <i className="fa-solid fa-xmark"></i>
                 </button>
               </div>

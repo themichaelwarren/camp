@@ -79,7 +79,7 @@ const PlaylistPickerButton: React.FC<PlaylistPickerButtonProps> = ({ submissionI
                   placeholder="Playlist name..."
                   className="flex-1 text-sm border border-slate-200 rounded-lg px-2.5 py-1.5 outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
                 />
-                <button
+                <button title="Create playlist"
                   onClick={() => {
                     if (newTitle.trim()) {
                       onCreatePlaylist(newTitle.trim());

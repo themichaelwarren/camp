@@ -89,7 +89,7 @@ const CollaboratorEditor: React.FC<{
                   {c.role || 'collaborator'}
                 </span>
               </div>
-              <button
+              <button title="Remove collaborator"
                 type="button"
                 onClick={() => onRemove(c.id)}
                 className="text-slate-400 hover:text-red-500 transition-colors"
@@ -379,7 +379,7 @@ const SongDetail: React.FC<SongDetailProps> = ({ submission, assignment, prompt,
       <div className="space-y-6 animate-in fade-in duration-300">
       {/* Header bar */}
       <div className="flex items-center justify-between">
-        <button
+        <button title="Back to songs"
           onClick={() => onNavigate('submissions')}
           className="w-10 h-10 rounded-full border border-slate-200 flex items-center justify-center text-slate-500 hover:bg-slate-100 transition-colors"
         >
