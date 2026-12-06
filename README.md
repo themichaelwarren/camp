@@ -4,7 +4,7 @@
 
 **A collaborative songwriting toolkit built on Google Workspace**
 
-Manage creative prompts, assignments, song submissions, and listening parties — all backed by Google Sheets, Drive, and Docs.
+Manage creative prompts, assignments, song submissions, and listening parties, all backed by Google Sheets, Drive, and Docs.
 
 </div>
 
@@ -12,7 +12,7 @@ Manage creative prompts, assignments, song submissions, and listening parties �
 
 ## Overview
 
-Camp is a single-page React app designed for running songwriting camps. It gives organizers and participants a shared space to propose creative prompts, receive assignments, submit song versions, collaborate on lyrics, and host listening parties — without needing a traditional backend. Everything syncs to a Google Spreadsheet and uses Google Drive for file storage.
+Camp is a single-page React app for running an invite-only songwriting camp. It gives organizers and campers a shared space to propose creative prompts, receive assignments, submit song versions, collaborate on lyrics, and host listening parties. The camp's records live in one Google Sheet, read and written through a small server (Cloudflare Pages Functions); songs and artwork live in each camper's Google Drive. Anyone can browse songs marked Public; only invited campers can sign in.
 
 ## Features
 
@@ -44,7 +44,7 @@ A directory of all participants with profile photos, locations, and custom statu
 A flexible tagging system for organizing prompts. Tags can be created, searched, and managed through a dedicated interface. Songs inherit tags from their associated prompts for filtering.
 
 ### Themes
-Three visual themes — **Default**, **Notebook**, and **Modern** — each with light and dark mode support. Theme preference and dark mode setting persist across sessions.
+Light and dark, or follow the system setting. The choice is kept on the device.
 
 ---
 
@@ -52,12 +52,12 @@ Three visual themes — **Default**, **Notebook**, and **Modern** — each with 
 
 | Layer | Technology |
 |-------|------------|
-| Frontend | React 18, TypeScript, Tailwind CSS |
-| Backend | Google Sheets (database), Google Drive (file storage) |
-| Auth | Google OAuth 2.0 / Google Identity Services |
-| Docs | Google Docs API (lyrics collaboration) |
+| Frontend | React 19, TypeScript, Tailwind CSS 4 |
+| Server | Cloudflare Pages Functions (`functions/`) |
+| Data | Google Sheets (database), Google Drive (files), Google Docs (lyrics) |
+| Auth | Google Identity Services; the server checks the camper is invited |
 | Icons | Font Awesome 6 |
-| Fonts | Inter, Outfit, IBM Plex Mono |
+| Fonts | Jost, Space Mono |
 | Build | Vite |
 
 ---
@@ -88,7 +88,9 @@ camp/
 ├── App.tsx                    # Root component, routing, and centralized state
 ├── types.ts                   # TypeScript interfaces and enums
 ├── utils.ts                   # Shared utility functions
-├── index.html                 # Entry point, theme CSS, fonts
+├── router.ts                  # URL ↔ view mapping
+├── index.html                 # Entry point, fonts
+├── styles/app.css             # Tailwind entry: colour tokens, light/dark
 │
 ├── views/
 │   ├── Dashboard.tsx          # Home — stats, recent activity, deadlines
@@ -102,7 +104,9 @@ camp/
 │   ├── EventsPage.tsx         # Calendar events and listening parties
 │   ├── CampersPage.tsx        # Participant directory
 │   ├── CamperDetail.tsx       # Individual camper profile
-│   └── SettingsPage.tsx       # Theme, profile, and account settings
+│   ├── SettingsPage.tsx       # Theme, profile, invitations
+│   ├── LegalPage.tsx          # /privacy and /terms
+│   └── …                      # BOCAs, playlists, semesters, favorites, feedback
 │
 ├── components/
 │   ├── Layout.tsx             # Collapsible sidebar, header, mini player
@@ -118,11 +122,16 @@ camp/
 │   ├── TagManager.tsx         # Tag CRUD interface
 │   ├── PromptSelector.tsx     # Single prompt picker
 │   ├── MultiPromptSelector.tsx# Multi-prompt picker for assignments
+│   ├── AddToCalendar.tsx      # Google Calendar link and .ics download
 │   └── ArtworkImage.tsx       # Image display with Drive fallback
 │
-└── services/
-    ├── googleService.ts       # All Google API interactions
-    └── geminiService.ts       # AI prompt generation and lyrics analysis
+├── services/
+│   └── googleService.ts       # Google sign-in, Drive, Picker; Sheets via /api/sheets
+│
+└── functions/                 # Cloudflare Pages Functions (the server)
+    ├── api/                   # /api/sheets proxy, public-data, drive, lyrics, invites, feedback
+    ├── songs/ prompts/ assignments/  # link-preview tags for shared links
+    └── lib/                   # service-account auth, invite check, caching, email masking
 ```
 
 ---
@@ -131,54 +140,42 @@ camp/
 
 ### Prerequisites
 
-- Node.js 18+
-- A Google Cloud project with the following APIs enabled:
-  - Google Sheets API
-  - Google Drive API
-  - Google Docs API
-- An OAuth 2.0 Client ID (Web application type)
+- Node.js 20+
+- A Google Cloud project with the Sheets, Drive, Docs and Picker APIs enabled
+- An OAuth 2.0 Client ID (Web application) with `http://localhost:4444` as a JavaScript origin
+- The camp's Google Sheet
 
 ### Setup
 
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/yourusername/camp.git
-   cd camp
-   ```
-
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
-
-3. Create a `.env.local` file with your Google OAuth Client ID:
-   ```
-   VITE_GOOGLE_CLIENT_ID=your-client-id.apps.googleusercontent.com
-   ```
-
-4. Start the development server:
-   ```bash
-   npm run dev
-   ```
-
-5. Sign in with Google. On first use, Camp will create a new spreadsheet in your Google Drive and initialize all required sheets automatically.
-
-### Build for Production
-
 ```bash
-npm run build
+npm install
 ```
 
-Output is written to `dist/`.
+Create `.env.local` with the `VITE_` settings listed in [docs/DEPLOY.md](docs/DEPLOY.md), then:
+
+```bash
+npm run dev        # http://localhost:4444
+```
+
+Locally the app talks to Google Sheets directly with your own sign-in, so your account needs access to the sheet.
+
+### Build and deploy
+
+```bash
+npm run build      # type check (app and functions), then build to dist/
+```
+
+Pushing to `main` deploys through Cloudflare Pages. See [docs/DEPLOY.md](docs/DEPLOY.md) for settings, rollback and checks after a deploy.
 
 ---
 
 ## How It Works
 
-1. **Authentication** — Users sign in with Google OAuth. The app asks only for basic profile and `drive.file` (files Camp creates or you pick).
-2. **Data sync** — On login, all data is fetched from the spreadsheet. A 10-second polling loop keeps everything in sync while the tab is visible.
-3. **File storage** — Audio files, artwork, and profile photos are uploaded to Google Drive. The app streams audio directly from Drive for playback.
-4. **Collaboration** — Lyrics docs are created in Google Docs and linked from song entries, enabling real-time collaborative editing with revision history.
+1. **Sign-in**: campers sign in with Google. The app asks only for basic profile and `drive.file` (files Camp creates or you pick). The server lets the request through only if the email is in the sheet's `Users` tab.
+2. **Data**: the server reads and writes the sheet with a service account. Reads are shared briefly between campers, and if Google fails or rate limits, the last good copy is served. A 10-second poll keeps the app current while the tab is visible.
+3. **Visitors**: signed out, `/api/public-data` returns only Public songs, with email addresses replaced by pseudonyms.
+4. **Files**: audio, artwork and profile photos are uploaded to the camper's own Google Drive and streamed from there.
+5. **Lyrics**: lyrics docs are created in Google Docs and linked from songs, for collaborative editing with revision history.
 
 ---
 
