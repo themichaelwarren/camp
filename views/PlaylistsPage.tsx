@@ -152,13 +152,13 @@ const PlaylistsPage: React.FC<PlaylistsPageProps> = ({ playlists, submissions, c
                     <div className="flex items-center gap-2">
                       {tracks.length > 0 && (
                         <>
-                          <button
+                          <button title="Play playlist"
                             onClick={async e => { e.stopPropagation(); await onPlayTrack(tracks[0]); for (let i = 1; i < tracks.length; i++) { await onAddToQueue(tracks[i]); } }}
                             className="w-10 h-10 rounded-full bg-white text-indigo-600 flex items-center justify-center shadow-lg hover:scale-105 transition-transform"
                           >
                             <i className="fa-solid fa-play text-sm ml-0.5"></i>
                           </button>
-                          <button
+                          <button title="Shuffle playlist"
                             onClick={e => { e.stopPropagation(); onShufflePlay(tracks); }}
                             className="w-10 h-10 rounded-full bg-white/20 text-white flex items-center justify-center hover:bg-white/30 transition-colors"
                           >

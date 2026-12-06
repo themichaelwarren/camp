@@ -105,7 +105,7 @@ const PromptDetail: React.FC<PromptDetailProps> = ({ prompt, assignments, submis
     <div className="space-y-6 animate-in fade-in duration-300">
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-4">
-          <button
+          <button title="Back to prompts"
             onClick={() => onNavigate('prompts')}
             className="w-10 h-10 rounded-full border border-slate-200 flex items-center justify-center text-slate-500 hover:bg-slate-100 transition-colors"
           >
@@ -326,7 +326,7 @@ const PromptDetail: React.FC<PromptDetailProps> = ({ prompt, assignments, submis
           <div className="bg-white rounded-3xl w-full max-w-lg max-h-[90vh] shadow-2xl overflow-hidden flex flex-col animate-in fade-in zoom-in-95" onClick={e => e.stopPropagation()}>
             <div className="p-6 border-b border-slate-100 flex justify-between items-center shrink-0">
               <h3 className="font-bold text-xl text-slate-800">Edit Prompt</h3>
-              <button onClick={() => setShowEditModal(false)} className="text-slate-400 hover:text-slate-600">
+              <button title="Close" onClick={() => setShowEditModal(false)} className="text-slate-400 hover:text-slate-600">
                 <i className="fa-solid fa-xmark"></i>
               </button>
             </div>

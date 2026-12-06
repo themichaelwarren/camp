@@ -58,7 +58,7 @@ const ReactionPicker: React.FC<ReactionPickerProps> = ({ reactions, currentUserE
         })}
 
         <div className="relative">
-          <button
+          <button title="Add reaction"
             onClick={() => setShowPicker(!showPicker)}
             className="w-7 h-7 rounded-full bg-slate-100 border border-slate-200 text-slate-400 hover:bg-slate-200 hover:text-slate-600 transition-colors flex items-center justify-center text-sm"
           >

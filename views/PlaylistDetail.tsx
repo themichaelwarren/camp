@@ -195,7 +195,7 @@ const PlaylistDetail: React.FC<PlaylistDetailProps> = ({ playlist, submissions, 
     <div className="space-y-6 animate-in fade-in duration-300">
       {/* Header */}
       <div className="flex items-start gap-4">
-        <button onClick={() => onNavigate('playlists')} className="mt-1 w-9 h-9 rounded-full border border-slate-200 flex items-center justify-center hover:bg-slate-50 transition-colors flex-shrink-0">
+        <button title="Back to playlists" onClick={() => onNavigate('playlists')} className="mt-1 w-9 h-9 rounded-full border border-slate-200 flex items-center justify-center hover:bg-slate-50 transition-colors flex-shrink-0">
           <i className="fa-solid fa-arrow-left text-slate-400 text-sm"></i>
         </button>
 
@@ -359,7 +359,7 @@ const PlaylistDetail: React.FC<PlaylistDetailProps> = ({ playlist, submissions, 
                 </span>
               ) : null}
               {onDelete && (
-                <button
+                <button title="Delete playlist"
                   onClick={() => setShowDeleteConfirm(true)}
                   className={`inline-flex items-center gap-2 text-slate-400 hover:text-red-500 px-2 py-2 rounded-full text-[10px] font-bold uppercase tracking-widest transition-colors ${!onUpdate ? 'ml-auto' : ''}`}
                 >
@@ -455,26 +455,26 @@ const PlaylistDetail: React.FC<PlaylistDetailProps> = ({ playlist, submissions, 
 
                   {/* Actions */}
                   <div className="flex items-center gap-1 flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <button
+                    <button title="Play"
                       onClick={() => onPlayTrack(track)}
                       className="w-8 h-8 rounded-full hover:bg-indigo-50 flex items-center justify-center text-slate-400 hover:text-indigo-600 transition-colors"
                     >
                       <i className="fa-solid fa-play text-[10px]"></i>
                     </button>
-                    <button
+                    <button title="Add to queue"
                       onClick={() => onAddToQueue(track)}
                       className="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-400 hover:text-slate-600 transition-colors"
                     >
                       <i className="fa-solid fa-list-ul text-[10px]"></i>
                     </button>
-                    <button
+                    <button title="Open song"
                       onClick={() => onNavigate('song-detail', s.id)}
                       className="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-400 hover:text-slate-600 transition-colors"
                     >
                       <i className="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                     </button>
                     {onUpdate && (
-                      <button
+                      <button title="Remove from playlist"
                         onClick={() => handleRemoveSong(i)}
                         className="w-8 h-8 rounded-full hover:bg-red-50 flex items-center justify-center text-slate-300 hover:text-red-500 transition-colors"
                       >

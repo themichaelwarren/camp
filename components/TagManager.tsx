@@ -61,7 +61,7 @@ const TagManager: React.FC<TagManagerProps> = ({ spreadsheetId, prompts, onClose
             <h3 className="font-bold text-xl text-slate-800">Manage Tags</h3>
             <p className="text-xs text-slate-400 mt-1">{tags.length} tag{tags.length !== 1 ? 's' : ''} total</p>
           </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-600">
+          <button title="Close" onClick={onClose} className="text-slate-400 hover:text-slate-600">
             <i className="fa-solid fa-xmark"></i>
           </button>
         </div>

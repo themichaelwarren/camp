@@ -164,7 +164,7 @@ const SubmitSongModal: React.FC<SubmitSongModalProps> = ({ assignments, defaultA
       <div className="bg-white rounded-3xl w-full max-w-2xl max-h-[90vh] shadow-2xl overflow-hidden flex flex-col animate-in slide-in-from-bottom-8" onClick={e => e.stopPropagation()}>
         <div className="p-6 border-b border-slate-100 flex justify-between items-center shrink-0">
           <h3 className="font-bold text-xl text-slate-800">Drive Submission</h3>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-600">
+          <button title="Close" onClick={onClose} className="text-slate-400 hover:text-slate-600">
             <i className="fa-solid fa-xmark"></i>
           </button>
         </div>
@@ -204,7 +204,7 @@ const SubmitSongModal: React.FC<SubmitSongModalProps> = ({ assignments, defaultA
                   <div className="flex items-center gap-2 p-2 bg-green-50 border border-green-200 rounded-xl">
                     <i className="fa-brands fa-google-drive text-green-600"></i>
                     <span className="text-sm text-green-700 font-medium truncate flex-1">{driveAudioFile.name}</span>
-                    <button type="button" onClick={() => setDriveAudioFile(null)} className="text-slate-400 hover:text-slate-600 text-xs">
+                    <button title="Remove audio file" type="button" onClick={() => setDriveAudioFile(null)} className="text-slate-400 hover:text-slate-600 text-xs">
                       <i className="fa-solid fa-xmark"></i>
                     </button>
                   </div>
@@ -231,7 +231,7 @@ const SubmitSongModal: React.FC<SubmitSongModalProps> = ({ assignments, defaultA
                   <div className="flex items-center gap-2 p-2 bg-green-50 border border-green-200 rounded-xl">
                     <i className="fa-brands fa-google-drive text-green-600"></i>
                     <span className="text-sm text-green-700 font-medium truncate flex-1">{driveArtworkFile.name}</span>
-                    <button type="button" onClick={() => setDriveArtworkFile(null)} className="text-slate-400 hover:text-slate-600 text-xs">
+                    <button title="Remove artwork" type="button" onClick={() => setDriveArtworkFile(null)} className="text-slate-400 hover:text-slate-600 text-xs">
                       <i className="fa-solid fa-xmark"></i>
                     </button>
                   </div>
@@ -327,7 +327,7 @@ const SubmitSongModal: React.FC<SubmitSongModalProps> = ({ assignments, defaultA
                       <span key={i} className="inline-flex items-center gap-1.5 bg-indigo-50 text-indigo-700 px-3 py-1.5 rounded-full text-sm font-medium">
                         {c.camperName}
                         <span className="text-[10px] opacity-60 uppercase">{c.role}</span>
-                        <button
+                        <button title="Remove collaborator"
                           type="button"
                           onClick={() => setSelectedCollaborators(prev => prev.filter((_, j) => j !== i))}
                           className="text-indigo-400 hover:text-indigo-700 ml-0.5"

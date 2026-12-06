@@ -286,7 +286,7 @@ const SemesterDetail: React.FC<SemesterDetailProps> = ({ semester, assignments, 
     <div>
       {/* Header */}
       <div className="mb-8">
-        <button
+        <button title="Back to semesters"
           onClick={() => onNavigate('semesters')}
           className="w-10 h-10 rounded-full border border-slate-200 flex items-center justify-center text-slate-500 hover:bg-slate-100 transition-colors mb-3"
         >

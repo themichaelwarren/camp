@@ -126,7 +126,7 @@ const CamperDetail: React.FC<CamperDetailProps> = ({ camper, prompts, allPrompts
       <div className="space-y-3">
         {/* Top row: back, photo, name/email, settings */}
         <div className="flex items-center gap-3">
-          <button
+          <button title="Back to campers"
             onClick={() => onNavigate('campers')}
             className="hidden sm:flex w-10 h-10 rounded-full border border-slate-200 items-center justify-center text-slate-500 hover:bg-slate-100 transition-colors flex-shrink-0"
           >
@@ -203,7 +203,7 @@ const CamperDetail: React.FC<CamperDetailProps> = ({ camper, prompts, allPrompts
           </div>
           {/* Mobile: settings icon only */}
           {isOwnProfile && (
-            <button
+            <button title="Settings"
               onClick={() => onNavigate('settings')}
               className="sm:hidden flex-shrink-0 w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors flex items-center justify-center"
             >

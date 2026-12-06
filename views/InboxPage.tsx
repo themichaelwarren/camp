@@ -370,7 +370,7 @@ const InboxPage: React.FC<InboxPageProps> = ({ prompts, assignments, submissions
                   </p>
                   {version.notes && <p className="text-xs text-slate-400 truncate mt-0.5">{version.notes}</p>}
                   <div className="flex items-center gap-2 mt-1.5 sm:hidden">
-                    <button
+                    <button title={favoritedSubmissionIds.includes(sub.id) ? 'Remove from favorites' : 'Add to favorites'}
                       onClick={(e) => { e.stopPropagation(); onToggleFavorite(sub.id); }}
                       className={`w-7 h-7 rounded-md flex items-center justify-center transition-colors ${
                         favoritedSubmissionIds.includes(sub.id)
@@ -382,14 +382,14 @@ const InboxPage: React.FC<InboxPageProps> = ({ prompts, assignments, submissions
                     </button>
                     {track && (
                       <>
-                        <button
+                        <button title="Play"
                           onClick={(e) => { e.stopPropagation(); onPlayTrack(track); }}
                           disabled={playingTrackId === track.versionId}
                           className="w-7 h-7 rounded-md bg-indigo-50 text-indigo-600 flex items-center justify-center"
                         >
                           <i className={`fa-solid ${playingTrackId === track.versionId ? 'fa-spinner fa-spin' : 'fa-play'} text-[10px]`}></i>
                         </button>
-                        <button
+                        <button title="Add to queue"
                           onClick={(e) => { e.stopPropagation(); onAddToQueue(track); }}
                           disabled={queueingTrackId === track.versionId}
                           className="w-7 h-7 rounded-md text-slate-400 flex items-center justify-center"

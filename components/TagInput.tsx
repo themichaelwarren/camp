@@ -88,7 +88,7 @@ const TagInput: React.FC<TagInputProps> = ({
             className="inline-flex items-center gap-1 bg-indigo-50 text-indigo-600 px-2 py-1 rounded-lg text-xs font-semibold"
           >
             {tag}
-            <button
+            <button title="Remove tag"
               type="button"
               onClick={() => removeTag(tag)}
               className="hover:text-indigo-800 ml-1"
