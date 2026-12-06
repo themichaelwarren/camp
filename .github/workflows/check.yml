@@ -1,0 +1,23 @@
+# Type check and build on every push and pull request. Deploys are done by
+# Cloudflare Pages, not here (see docs/DEPLOY.md).
+name: Check
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build   # runs the app and functions type checks first

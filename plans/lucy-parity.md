@@ -93,8 +93,10 @@ and replace the three themes with one Lucy-style look.
    after); add `tw-animate-css` if those entrances are wanted. Original notes: Lucy tokens
    (advantage-lucy `src/styles/redesign.css`): warm paper `#f6f3ec`, surface `#fffdf9`, ink
    `#1d1b16`, muted `#6b665b`, border `#ddd6c8`, one accent, radius 10/18/32 px, pill buttons.
-7. **CI + docs.** Replace `.github/workflows/static.yml` with a typecheck+build check on push/PR.
-   Write `docs/DEPLOY.md` like Lucy's (env names only, rollback, after-deploy checks).
+7. ~~**CI + docs.**~~ Done: `.github/workflows/check.yml` (npm ci + build, which type checks app
+   and functions) on every push/PR replaces the GitHub Pages deploy; `docs/DEPLOY.md`; README
+   setup/architecture refreshed. **Merging to `main` stops the GitHub Pages deploy**, so set up the
+   Cloudflare Pages project (owner steps below) before merging.
 
 ## Owner steps (dashboards — can't be done from the repo)
 
