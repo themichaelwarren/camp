@@ -76,7 +76,7 @@ function injectOgTags(html: string, meta: OgMeta): string {
   return html;
 }
 
-// Not named onRequest*: files under functions/ that export those become routes themselves
+// Called by worker/index.ts for /songs/:slug, /prompts/:slug and /assignments/:slug
 export const handleDetailPage: CampFunction = async ({ request, env, next, waitUntil }) => {
   const res = await next();
   if (!(res.headers.get('Content-Type') || '').includes('text/html')) return res;

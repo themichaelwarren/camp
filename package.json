@@ -5,10 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p functions",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p worker",
     "build": "npm run typecheck && node -e \"process.stdout.write(new Date().toISOString().replace(/[-:TZ.]/g, '').slice(0,14))\" | xargs -I{} sh -c \"VITE_BUILD_ID={} vite build\"",
     "preview": "vite preview",
-    "pages:dev": "wrangler pages dev dist"
+    "worker:dev": "wrangler dev",
+    "deploy": "npm run build && wrangler deploy"
   },
   "dependencies": {
     "dompurify": "^3.5.1",

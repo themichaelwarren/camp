@@ -2,9 +2,9 @@
  * GET /api/lyrics/:docId — a lyrics Google Doc as text segments with bold/italic,
  * read as the service account.
  */
-import type { CampFunction } from '../../lib/env';
-import { getServiceAccountToken, SCOPE_DOCS_READONLY } from '../../lib/google';
-import { json } from '../../lib/http';
+import type { CampFunction } from '../lib/env';
+import { getServiceAccountToken, SCOPE_DOCS_READONLY } from '../lib/google';
+import { json } from '../lib/http';
 
 interface DocTextSegment {
   text: string;

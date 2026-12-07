@@ -98,14 +98,21 @@ and replace the three themes with one Lucy-style look.
    setup/architecture refreshed. **Merging to `main` stops the GitHub Pages deploy**, so set up the
    Cloudflare Pages project (owner steps below) before merging.
 
+8. **Worker instead of Pages** (2026-12-07, Michael: Cloudflare now steers new projects to
+   Workers). `functions/` became `worker/`: `worker/index.ts` routes `/api/*` (CORS, JSON errors,
+   404/405) and the link-preview paths to the same handlers; `wrangler.jsonc` serves `dist/` as
+   static assets with SPA fallback and runs the Worker first only for `/api/*`, `/songs/*`,
+   `/prompts/*`, `/assignments/*`. `public/_redirects` still handles `/camp/*`. Deploys by Workers
+   Builds; VITE_* go in build variables, and the three the server reads also in runtime variables.
+
 ## Owner steps (dashboards — can't be done from the repo)
 
-- Cloudflare: create Pages project from this repo (build `npm run build`, output `dist`), set
+- Cloudflare: create the `camp` Worker from this repo with Workers Builds (docs/DEPLOY.md), set
   vars/secrets (`VITE_GOOGLE_CLIENT_ID`, `VITE_GOOGLE_API_KEY`, `VITE_GOOGLE_APP_ID`,
   `VITE_SPREADSHEET_ID`, `VITE_ASSIGNMENTS_PARENT_FOLDER_ID`,
   `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY`, `GITHUB_PAT`,
   `RESEND_API_KEY`, `ADMIN_EMAILS`), move `camp.themichaelwarren.com` from the worker route to
-  the Pages project.
+  the Worker as a custom domain.
 - Google Cloud: remove `calendar.events` from the consent screen; add homepage, privacy and terms
-  URLs; verify the domain; add the Pages origin to the OAuth client's JS origins; Publish app.
+  URLs; verify the domain; add the `camp.<subdomain>.workers.dev` origin to the OAuth client's JS origins; Publish app.
 - After cut-over: turn off the sheet's link sharing; delete the camp-og-worker.
