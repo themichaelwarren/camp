@@ -2,7 +2,7 @@
  * GET /api/drive/:id — streams a link-shared Drive file (song audio, artwork) so the
  * player can fetch it same-origin.
  */
-import type { CampFunction } from '../../lib/env';
+import type { CampFunction } from '../lib/env';
 
 export const onRequestGet: CampFunction = async ({ params, env }) => {
   const fileId = String(params.id);

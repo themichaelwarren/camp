@@ -1,0 +1,18 @@
+// Camp: a Worker serving the built SPA (dist/) plus the API in worker/.
+// Variables and secrets are set in the Cloudflare dashboard, never here (see docs/DEPLOY.md).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "camp",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    // Everything else is served straight from dist/ without running the Worker
+    "run_worker_first": ["/api/*", "/songs/*", "/prompts/*", "/assignments/*"]
+  },
+  // Keep the variables set in the dashboard when deploying
+  "keep_vars": true,
+  "observability": { "enabled": true }
+}

@@ -2,9 +2,9 @@
  * /api/github/issues — the Feedback page's list of issues (GET) and new reports (POST)
  * on themichaelwarren/camp.
  */
-import type { CampFunction, Env } from '../../lib/env';
-import { requireMember } from '../../lib/caller';
-import { json } from '../../lib/http';
+import type { CampFunction, Env } from '../lib/env';
+import { requireMember } from '../lib/caller';
+import { json } from '../lib/http';
 
 const REPO_ISSUES = 'https://api.github.com/repos/themichaelwarren/camp/issues';
 

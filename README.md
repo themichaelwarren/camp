@@ -12,7 +12,7 @@ Manage creative prompts, assignments, song submissions, and listening parties, a
 
 ## Overview
 
-Camp is a single-page React app for running an invite-only songwriting camp. It gives organizers and campers a shared space to propose creative prompts, receive assignments, submit song versions, collaborate on lyrics, and host listening parties. The camp's records live in one Google Sheet, read and written through a small server (Cloudflare Pages Functions); songs and artwork live in each camper's Google Drive. Anyone can browse songs marked Public; only invited campers can sign in.
+Camp is a single-page React app for running an invite-only songwriting camp. It gives organizers and campers a shared space to propose creative prompts, receive assignments, submit song versions, collaborate on lyrics, and host listening parties. The camp's records live in one Google Sheet, read and written through a small server (a Cloudflare Worker); songs and artwork live in each camper's Google Drive. Anyone can browse songs marked Public; only invited campers can sign in.
 
 ## Features
 
@@ -53,7 +53,7 @@ Light and dark, or follow the system setting. The choice is kept on the device.
 | Layer | Technology |
 |-------|------------|
 | Frontend | React 19, TypeScript, Tailwind CSS 4 |
-| Server | Cloudflare Pages Functions (`functions/`) |
+| Server | Cloudflare Worker (`worker/`) serving the app and its API |
 | Data | Google Sheets (database), Google Drive (files), Google Docs (lyrics) |
 | Auth | Google Identity Services; the server checks the camper is invited |
 | Icons | Font Awesome 6 |
@@ -128,10 +128,10 @@ camp/
 ├── services/
 │   └── googleService.ts       # Google sign-in, Drive, Picker; Sheets via /api/sheets
 │
-└── functions/                 # Cloudflare Pages Functions (the server)
+└── worker/                    # Cloudflare Worker (the server)
+    ├── index.ts               # routes /api/* and link previews; dist/ serves the rest
     ├── api/                   # /api/sheets proxy, public-data, drive, lyrics, invites, feedback
-    ├── songs/ prompts/ assignments/  # link-preview tags for shared links
-    └── lib/                   # service-account auth, invite check, caching, email masking
+    └── lib/                   # service-account auth, invite check, caching, link previews, email masking
 ```
 
 ---
@@ -162,10 +162,10 @@ Locally the app talks to Google Sheets directly with your own sign-in, so your a
 ### Build and deploy
 
 ```bash
-npm run build      # type check (app and functions), then build to dist/
+npm run build      # type check (app and Worker), then build to dist/
 ```
 
-Pushing to `main` deploys through Cloudflare Pages. See [docs/DEPLOY.md](docs/DEPLOY.md) for settings, rollback and checks after a deploy.
+Pushing to `main` deploys the Cloudflare Worker. See [docs/DEPLOY.md](docs/DEPLOY.md) for settings, rollback and checks after a deploy.
 
 ---
 

@@ -1,5 +1,5 @@
 # Type check and build on every push and pull request. Deploys are done by
-# Cloudflare Pages, not here (see docs/DEPLOY.md).
+# Workers Builds on Cloudflare, not here (see docs/DEPLOY.md).
 name: Check
 
 on:
