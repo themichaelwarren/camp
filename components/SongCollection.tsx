@@ -185,7 +185,7 @@ const SongRow: React.FC<{ sub: Submission; env: SongEnv; showAssignment: boolean
   );
 };
 
-/** A list of songs as cover cards or compact rows, in one or more labelled sections. */
+/** A list of songs as cover cards or compact rows, in one or more labeled sections. */
 const SongCollection: React.FC<SongCollectionProps> = ({ sections, env, view, gridSize = 4 as 3 | 4 | 5, showAssignment = true, badgesFor }) => (
   <div className="space-y-6">
     {sections.map(section => (

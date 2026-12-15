@@ -3,7 +3,7 @@
    Warm paper, ink text, one accent, pill buttons, Jost + Space Mono.
 
    The components are written with Tailwind's slate / indigo / white classes.
-   Rather than restyle each one, those colours ARE the design here: slate is the
+   Rather than restyle each one, those colors ARE the design here: slate is the
    paper-to-ink scale, indigo is the accent, white is the card surface. Each is
    mixed from five tokens (--bg, --surface, --text, --muted, --accent), so dark
    mode only redefines the tokens and every shade follows.
@@ -63,7 +63,7 @@
   --shadow-xl: 0 6px 14px -4px rgb(29 27 22 / 0.06), 0 28px 64px -16px rgb(29 27 22 / 0.18);
   --shadow-2xl: 0 10px 24px -6px rgb(29 27 22 / 0.08), 0 40px 90px -24px rgb(29 27 22 / 0.24);
 
-  /* Card surface; text on coloured fills is kept white in dark mode below */
+  /* Card surface; text on colored fills is kept white in dark mode below */
   --color-white: var(--surface);
 
   /* Paper → ink */
@@ -94,7 +94,7 @@
   --color-indigo-950: color-mix(in oklab, var(--accent) 30%, var(--text));
 }
 
-/* Dark mode: Tailwind's other hues (badges, alerts, season colours). Tints become dark
+/* Dark mode: Tailwind's other hues (badges, alerts, season colors). Tints become dark
    washes of the hue over the surface; the deep shades used as text become light. */
 :root[data-theme="dark"] {
     --color-red-50: color-mix(in oklab, oklch(63.7% 0.237 25.331) 12%, var(--surface));
@@ -300,7 +300,7 @@
 
 /* ---------- Dark mode fixes the tokens can't express ---------- */
 
-/* White text on coloured fills stays white (white itself is the card surface) */
+/* White text on colored fills stays white (white itself is the card surface) */
 :root[data-theme="dark"] .text-white:not(.camp-sidebar *) { color: #fff; }
 
 /* Ink fills (bg-slate-900 buttons) turn into light pills with dark text */
@@ -470,7 +470,7 @@
 /* Compact density for the layout preview: a touch smaller type overall */
 html { font-size: 15px; }
 
-/* ---------- Pastel tints: soft coloured rows and icon circles ----------
+/* ---------- Pastel tints: soft colored rows and icon circles ----------
    Pick a tone with camp-tone-*; camp-tint paints a row in it, camp-tile an icon circle. Every
    shade is mixed from the tone and the surface, so dark mode follows by itself. */
 .camp-tone-blue   { --h: oklch(62% 0.17 255); }
@@ -505,7 +505,7 @@ html { font-size: 15px; }
   color: color-mix(in oklab, var(--h, var(--accent)) 76%, var(--text));
 }
 
-/* Sidebar icons take their section's colour, like the icons in a settings list */
+/* Sidebar icons take their section's color, like the icons in a settings list */
 .camp-sidebar [data-nav-group="Music"] > i { color: var(--accent); }
 .camp-sidebar [data-nav-group="Program"] > i { color: oklch(62% 0.17 255); }
 .camp-sidebar [data-nav-group="Community"] > i { color: oklch(64% 0.15 155); }
@@ -532,3 +532,22 @@ html { font-size: 15px; }
   transition: transform 0.3s;
 }
 .camp-polaroid:hover { transform: rotate(0deg); }
+
+/* ---------- Marquee: a line of text that slides when it doesn't fit ---------- */
+.camp-marquee { display: block; overflow: hidden; white-space: nowrap; max-width: 100%; }
+.camp-marquee-inner { display: inline-block; white-space: nowrap; }
+.camp-marquee.is-moving {
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 1rem), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 1rem), transparent);
+}
+.camp-marquee.is-moving .camp-marquee-inner { padding-right: 1rem; animation: camp-marquee var(--dur) ease-in-out infinite alternate; }
+@keyframes camp-marquee {
+  0%, 18% { transform: translateX(0); }
+  82%, 100% { transform: translateX(calc(var(--shift) - 1rem)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .camp-marquee { text-overflow: ellipsis; }
+  .camp-marquee-inner { display: inline; }
+  .camp-marquee.is-moving { mask-image: none; -webkit-mask-image: none; }
+  .camp-marquee.is-moving .camp-marquee-inner { animation: none; padding: 0; }
+}

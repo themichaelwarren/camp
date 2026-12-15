@@ -3,17 +3,22 @@ import React, { useEffect, useRef, useState } from 'react';
 import PlayerBar from './PlayerBar';
 import PlayerDock from './PlayerDock';
 import SidebarPlayer from './SidebarPlayer';
+import { useWhatsNew } from './releases';
 import { usePlayback } from './usePlayback';
 import { ViewState, Notification } from '../types';
 import NotificationPanel from './NotificationPanel';
 import { getTerm, getSeasonStyle } from '../utils';
 import ArtworkImage from './ArtworkImage';
+import IconTile from './IconTile';
 import NowPlayingOverlay from './NowPlayingOverlay';
 import * as googleService from '../services/googleService';
+import { MOD, isTypingTarget, dialogOpen } from './shortcuts';
 
 interface LayoutProps {
   children: React.ReactNode;
   onToggleFeedback?: () => void;
+  onOpenSearch?: () => void;
+  onOpenHelp?: () => void;
   feedbackPanel?: React.ReactNode;
   feedbackOpen?: boolean;
   activeView: ViewState;
@@ -56,7 +61,7 @@ interface LayoutProps {
   onNotificationNavigate?: (view: ViewState, id: string) => void;
 }
 
-const Layout: React.FC<LayoutProps> = ({ children, activeView, onViewChange, isSyncing, isLoggedIn, hasInitialData, isPlayerLoading, userProfile, player, queue = [], onPlayNext, onPlayPrevious, playHistory = [], onRemoveFromQueue, onReorderQueue, onClearQueue, onNavigateToSong, onNavigateToCamper, onNavigateToAssignment, isJukeboxMode, onStopJukebox, onLogout, onStartJukebox, currentTrackLyricsDocUrl, currentTrackBocaCount, isCurrentTrackFavorited, onToggleFavorite, playlists, onAddToPlaylist, onCreatePlaylist, isPublicMode, onSignIn, themePreference, onThemeChange, notifications, unreadNotificationCount, onMarkNotificationRead, onMarkAllNotificationsRead, onNotificationNavigate, onToggleFeedback, feedbackOpen, feedbackPanel }) => {
+const Layout: React.FC<LayoutProps> = ({ children, activeView, onViewChange, isSyncing, isLoggedIn, hasInitialData, isPlayerLoading, userProfile, player, queue = [], onPlayNext, onPlayPrevious, playHistory = [], onRemoveFromQueue, onReorderQueue, onClearQueue, onNavigateToSong, onNavigateToCamper, onNavigateToAssignment, isJukeboxMode, onStopJukebox, onLogout, onStartJukebox, currentTrackLyricsDocUrl, currentTrackBocaCount, isCurrentTrackFavorited, onToggleFavorite, playlists, onAddToPlaylist, onCreatePlaylist, isPublicMode, onSignIn, themePreference, onThemeChange, notifications, unreadNotificationCount, onMarkNotificationRead, onMarkAllNotificationsRead, onNotificationNavigate, onToggleFeedback, onOpenSearch, onOpenHelp, feedbackOpen, feedbackPanel }) => {
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
@@ -97,10 +102,11 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, onViewChange, isS
   const feedbackColumn = !!feedbackOpen && isWide;
   const playerSteppedAside = feedbackColumn && !isRoomy;
   const showDock = !!player && isWide && playerMode === 'dock' && !playerSteppedAside;
-  // Minimised on wide screens: a card in the left sidebar. Narrow screens and phones get the bottom bar.
+  // Minimized on wide screens: a card in the left sidebar. Narrow screens and phones get the bottom bar.
   const showMini = !!player && isWide && (playerMode === 'mini' || playerSteppedAside);
   const showBar = !!player && !isWide;
   const [isNotificationPanelOpen, setIsNotificationPanelOpen] = useState(false);
+  const { unseen: whatsNewUnseen } = useWhatsNew();
   const notificationPanelRef = useRef<HTMLDivElement>(null);
 
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(() => {
@@ -166,22 +172,51 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, onViewChange, isS
     setIsUserMenuOpen(false);
   };
 
-  // Keyboard: Space play/pause, N next, P previous, M bar/panel (not while typing)
+  // Keyboard (see components/shortcuts.ts): Space/K play, ←/→ seek, ⇧←/⇧→ prev/next, ⇧↑/⇧↓ volume, X mute, N/P, M panel, F full screen.
+  // Plain keys stay quiet while typing, and while a dialog is open.
+  const pbRef = useRef(playback);
+  pbRef.current = playback;
   useEffect(() => {
     if (!player) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey || showNowPlaying) return;
+      if (e.metaKey || e.ctrlKey || e.altKey || dialogOpen() || isTypingTarget(e.target)) return;
       const t = e.target as HTMLElement | null;
-      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
-      // Space on a focused button or link should press it, not toggle playback
-      if (e.key === ' ') { if (t && /^(BUTTON|A)$/.test(t.tagName)) return; e.preventDefault(); playback.toggle(); }
-      else if (e.key === 'n' || e.key === 'N') { if (queue.length > 0 || isJukeboxMode) onPlayNext?.(); }
-      else if (e.key === 'p' || e.key === 'P') { goPrevOrRestart(); }
-      else if ((e.key === 'm' || e.key === 'M') && isWide) setPlayerMode(m => (m === 'dock' ? 'mini' : 'dock'));
+      const pb = pbRef.current;
+      const k = e.key;
+      if (k === ' ') {
+        // Space on a focused button or link should press it; full screen handles its own Space
+        if (showNowPlaying || (t && /^(BUTTON|A)$/.test(t.tagName))) return;
+        e.preventDefault(); pb.toggle();
+      } else if (k === 'k' || k === 'K') { pb.toggle(); }
+      else if (k === 'ArrowLeft' || k === 'ArrowRight') {
+        e.preventDefault();
+        if (e.shiftKey) { if (k === 'ArrowRight') { if (queue.length > 0 || isJukeboxMode) onPlayNext?.(); } else goPrevOrRestart(); }
+        else pb.seek(Math.max(0, Math.min(pb.duration || 0, pb.time + (k === 'ArrowRight' ? 15 : -15))));
+      }
+      else if ((k === 'ArrowUp' || k === 'ArrowDown') && e.shiftKey) { e.preventDefault(); pb.setVolume(Math.max(0, Math.min(1, pb.volume + (k === 'ArrowUp' ? 0.1 : -0.1)))); }
+      else if (k === 'x' || k === 'X') { pb.toggleMute(); }
+      else if (k === 'n' || k === 'N') { if (queue.length > 0 || isJukeboxMode) onPlayNext?.(); }
+      else if (k === 'p' || k === 'P') { goPrevOrRestart(); }
+      else if (k === 'f' || k === 'F') { setShowNowPlaying(v => !v); }
+      else if ((k === 'm' || k === 'M') && isWide && !showNowPlaying) setPlayerMode(m => (m === 'dock' ? 'mini' : 'dock'));
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [player, playback.toggle, queue.length, isJukeboxMode, playHistory.length, onPlayNext, onPlayPrevious, isWide, showNowPlaying]);
+  }, [player, queue.length, isJukeboxMode, playHistory.length, onPlayNext, onPlayPrevious, isWide, showNowPlaying]);
+
+  // [ (or ⌘\) shows and hides the sidebar
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const bare = !e.metaKey && !e.ctrlKey && !e.altKey && e.key === '[';
+      const chord = (e.metaKey || e.ctrlKey) && !e.altKey && e.key === '\\';
+      if (!bare && !chord) return;
+      if (dialogOpen() || (bare && isTypingTarget(e.target))) return;
+      e.preventDefault();
+      setIsSidebarCollapsed(c => !c);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   useEffect(() => {
     if (player?.src && audioRef.current) {
@@ -322,7 +357,7 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, onViewChange, isS
 
   const renderSidebarContent = (collapsed: boolean, isMobile = false) => (
     <>
-      {/* Header */}
+      {isMobile && (
       <div className={`flex items-center ${collapsed ? 'flex-col gap-1 px-2 py-4' : 'justify-between p-6'}`}>
         {!collapsed ? (
           <>
@@ -370,6 +405,7 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, onViewChange, isS
           </>
         )}
       </div>
+      )}
 
       {/* Navigation */}
       <nav className={`${isMobile ? '' : 'flex-1'} overflow-y-auto ${collapsed ? 'px-2' : 'px-4'} py-4`}>
@@ -494,12 +530,12 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, onViewChange, isS
           ) : (
             <button
               onClick={isJukeboxMode ? onStopJukebox : onStartJukebox}
-              className="w-full flex items-center gap-2.5 rounded-lg px-3 py-2 hover:brightness-95 transition text-left bg-amber-400 text-amber-950"
+              className={`w-full flex items-center gap-2.5 rounded-lg px-3 py-2 hover:brightness-95 transition text-left bg-amber-400 text-amber-950 ${isUserMenuOpen ? 'opacity-0 pointer-events-none' : ''}`}
             >
               <i className="fa-solid fa-radio text-sm"></i>
               <span className="min-w-0">
                 <span className="block text-sm font-bold leading-tight">Camp Radio</span>
-                <span className="block text-[10px] font-bold uppercase tracking-widest opacity-70 leading-tight">{isJukeboxMode ? 'On air · tap to stop' : 'Shuffle all songs'}</span>
+                <span className="block text-[10px] font-bold uppercase tracking-widest opacity-70 leading-tight whitespace-nowrap">{isJukeboxMode ? 'On air · tap to stop' : 'Shuffle all songs'}</span>
               </span>
               {isJukeboxMode && <span className="ml-auto w-2 h-2 rounded-full bg-red-500 animate-pulse shrink-0"></span>}
             </button>
@@ -740,6 +776,16 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, onViewChange, isS
                     <i className="fa-solid fa-bolt"></i>
                     What's New
                   </button>
+                  {onOpenHelp && (
+                    <button
+                      onClick={() => { setIsUserMenuOpen(false); onOpenHelp(); }}
+                      className="w-full px-4 py-3 text-left text-sm font-semibold text-indigo-100 hover:bg-indigo-900/60 flex items-center gap-3"
+                    >
+                      <i className="fa-regular fa-keyboard"></i>
+                      Keyboard shortcuts
+                      <kbd className="ml-auto font-mono text-[10px] px-1.5 rounded border border-indigo-700 text-indigo-300">?</kbd>
+                    </button>
+                  )}
                   <button
                     onClick={() => handleNavigate('about')}
                     className="w-full px-4 py-3 text-left text-sm font-semibold text-indigo-100 hover:bg-indigo-900/60 flex items-center gap-3"
@@ -803,41 +849,41 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, onViewChange, isS
   );
 
   return (
-    <div className="flex min-h-screen bg-slate-50">
-      <aside className={`camp-sidebar ${isSidebarCollapsed ? 'w-[68px]' : 'w-56'} bg-indigo-900 text-white flex-col hidden md:flex shrink-0 h-screen sticky top-0 z-20 transition-[width] duration-200`}>
-        {renderSidebarContent(isSidebarCollapsed)}
-      </aside>
-
-      {isMobileNavOpen && (
-        <div className="fixed inset-0 z-40 md:hidden">
-          <button
-            className="absolute inset-0 bg-slate-900/60"
-            onClick={() => setIsMobileNavOpen(false)}
-            aria-label="Close navigation overlay"
-          />
-          <aside className="camp-sidebar relative z-10 w-full bg-indigo-900 text-white flex flex-col h-full shadow-2xl overflow-y-auto" style={{ scrollbarWidth: 'none' }}>
-            {renderSidebarContent(false, true)}
-          </aside>
-        </div>
-      )}
-
-      <main className="flex-1 flex flex-col min-w-0">
-        <header className="h-11 bg-white border-b border-slate-200 flex items-center justify-between px-4 md:px-6 sticky top-0 z-30">
-          <div className="flex items-center gap-4 flex-1 min-w-0">
+    <div className="flex flex-col min-h-screen bg-slate-50">
+        <header className="camp-topbar h-14 shrink-0 bg-white border-b border-slate-200 flex items-center justify-between pr-4 sticky top-0 z-40">
+          <div className="flex items-center gap-0 flex-1 min-w-0 h-full">
+             {/* Sidebar toggle: this slot is as wide as the collapsed sidebar, so it reads as the top of that column */}
+             <div className="hidden md:flex h-full w-14 shrink-0 items-center justify-center border-r border-slate-200">
+               <button
+                 onClick={() => setIsSidebarCollapsed(c => !c)}
+                 title={`${isSidebarCollapsed ? 'Show' : 'Hide'} sidebar ([)`}
+                 aria-label={isSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                 aria-pressed={!isSidebarCollapsed}
+                 className="w-8 h-8 rounded-lg text-slate-500 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition-colors"
+               >
+                 <i className={`fa-solid ${isSidebarCollapsed ? 'fa-angles-right' : 'fa-angles-left'} text-xs`}></i>
+               </button>
+             </div>
              <button
-               className="md:hidden text-indigo-900 text-xl flex-shrink-0"
+               className="md:hidden text-indigo-900 text-xl flex-shrink-0 ml-4"
                onClick={() => setIsMobileNavOpen(true)}
                aria-label="Open navigation"
              >
                <i className="fa-solid fa-bars"></i>
              </button>
-             <h2 className="text-base font-semibold text-slate-800 capitalize flex items-center gap-2 min-w-0 truncate">
+             <button onClick={() => handleNavigate('dashboard')} title="Camp home" aria-label="Camp home" className="flex items-center gap-2 shrink-0 text-left hover:opacity-80 transition-opacity pl-3 md:w-[10.5rem] min-w-0 whitespace-nowrap">
+               <span aria-hidden="true" className="text-2xl leading-none">⛺️</span>
+               <span className="hidden sm:block text-lg font-bold leading-none text-slate-800">Camp</span>
+               {(() => { const t = getTerm(new Date().toISOString()); const st = getSeasonStyle(t); return (
+                 <span title={`${t} semester`} className={`hidden md:inline-flex camp-chip camp-tone-${st.tone} items-center gap-1 rounded-full px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider whitespace-nowrap`}>
+                   <i className={`fa-solid ${st.icon} text-[8px]`}></i>{t}
+                 </span>
+               ); })()}
+             </button>
+             <h2 className="md:pl-5 text-base font-semibold text-slate-800 capitalize flex items-center gap-2 min-w-0 truncate">
                {(() => {
-                 const icons: Record<string, string> = { dashboard: 'fa-campground', inbox: 'fa-inbox', submissions: 'fa-music', favorites: 'fa-heart', bocas: 'fa-star', assignments: 'fa-tasks', prompts: 'fa-lightbulb', events: 'fa-calendar-days', semesters: 'fa-book-open', campers: 'fa-users', settings: 'fa-gear', changelog: 'fa-sparkles', about: 'fa-campground', feedback: 'fa-comment' };
-                 const icon = icons[activeView];
                  const labels: Record<string, string> = { dashboard: 'Home', prompts: 'Prompts', assignments: 'Assignments', submissions: 'Songs', events: 'Events', campers: 'Campers', inbox: 'Inbox', bocas: 'BOCAs', semesters: 'Semesters', settings: 'Settings', changelog: "What's New", about: 'About Camp', feedback: 'Feedback' };
                  return <>
-                   {icon && <i className={`fa-solid ${icon} text-slate-400 text-sm`}></i>}
                    {labels[activeView] || activeView.split('-').join(' ')}
                  </>;
                })()}
@@ -845,16 +891,29 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, onViewChange, isS
           </div>
           <div className="flex items-center gap-2">
 
+            {onOpenSearch && (isLoggedIn || isPublicMode) && (
+              <button
+                onClick={onOpenSearch}
+                title={`Search everything (${MOD}K)`}
+                aria-label="Search"
+                className="h-9 px-3 rounded-full border border-slate-200 text-slate-500 hover:text-slate-700 hover:bg-slate-50 text-sm font-semibold flex items-center gap-2 transition-colors"
+              >
+                <i className="fa-solid fa-magnifying-glass"></i>
+                <span className="hidden lg:inline">Search</span>
+                <kbd className="hidden lg:inline font-mono text-[10px] px-1.5 py-0.5 rounded-md border border-slate-200 text-slate-400 font-normal">{MOD}K</kbd>
+              </button>
+            )}
             {isLoggedIn && !isPublicMode && onToggleFeedback && (
               <button
                 onClick={onToggleFeedback}
                 aria-pressed={!!feedbackOpen}
-                title="Send feedback about this screen"
+                title={whatsNewUnseen ? "Send feedback, and see what's new" : 'Send feedback about this screen'}
                 aria-label="Feedback"
-                className={`h-9 px-3 rounded-full border text-sm font-semibold flex items-center gap-2 transition-colors ${feedbackOpen ? 'bg-indigo-600 border-indigo-600 text-white' : 'border-slate-200 text-slate-500 hover:text-slate-700 hover:bg-slate-50'}`}
+                className={`relative h-9 px-3 rounded-full border text-sm font-semibold flex items-center gap-2 transition-colors ${feedbackOpen ? 'bg-indigo-600 border-indigo-600 text-white' : 'border-slate-200 text-slate-500 hover:text-slate-700 hover:bg-slate-50'}`}
               >
                 <i className="fa-regular fa-comment-dots"></i>
                 <span className="hidden sm:inline">Feedback</span>
+                {whatsNewUnseen && !feedbackOpen && <span className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-amber-400 ring-2 ring-white" aria-hidden="true"></span>}
               </button>
             )}
             {isLoggedIn && !isPublicMode && (
@@ -897,6 +956,25 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, onViewChange, isS
             )}
           </div>
         </header>
+      <div className="flex flex-1 min-w-0">
+      <aside className={`camp-sidebar ${isSidebarCollapsed ? 'w-14' : 'w-56'} bg-indigo-900 text-white flex-col hidden md:flex shrink-0 h-[calc(100vh-3.5rem)] sticky top-14 z-20 transition-[width] duration-200`}>
+        {renderSidebarContent(isSidebarCollapsed)}
+      </aside>
+
+      {isMobileNavOpen && (
+        <div className="fixed inset-0 z-40 md:hidden">
+          <button
+            className="absolute inset-0 bg-slate-900/60"
+            onClick={() => setIsMobileNavOpen(false)}
+            aria-label="Close navigation overlay"
+          />
+          <aside className="camp-sidebar relative z-10 w-full bg-indigo-900 text-white flex flex-col h-full shadow-2xl overflow-y-auto" style={{ scrollbarWidth: 'none' }}>
+            {renderSidebarContent(false, true)}
+          </aside>
+        </div>
+      )}
+
+      <main className="flex-1 flex flex-col min-w-0">
 
         {showNowPlaying && player && (
           <NowPlayingOverlay
@@ -1002,6 +1080,7 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, onViewChange, isS
 
 
       {feedbackPanel}
+      </div>
 
       {player && (
         <audio
