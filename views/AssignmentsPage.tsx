@@ -2,7 +2,8 @@
 import React, { useState, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { Assignment, Prompt } from '../types';
-import { getTerm, getTermSortKey, DateFormat, formatDate } from '../utils';
+import { getTerm, getTermSortKey, DateFormat, formatDate, getSeasonStyle } from '../utils';
+import IconTile from '../components/IconTile';
 import MultiPromptSelector from '../components/MultiPromptSelector';
 import MarkdownEditor from '../components/MarkdownEditor';
 import MarkdownPreview from '../components/MarkdownPreview';
@@ -166,47 +167,34 @@ const AssignmentsPage: React.FC<AssignmentsPageProps> = ({ assignments, prompts,
   const renderRow = (a: Assignment) => {
     const assignmentPromptIds = a.promptIds?.length ? a.promptIds : [a.promptId].filter(Boolean);
     const assignmentPrompts = assignmentPromptIds.map(pid => prompts.find(p => p.id === pid)).filter(Boolean);
+    const term = getTerm(a.dueDate);
+    const season = getSeasonStyle(term);
     return (
-      <tr
+      <div
         key={a.id}
-        className="hover:bg-slate-50 transition-colors cursor-pointer group"
         onClick={() => onViewDetail(a.id)}
+        className={`camp-tint camp-tone-${season.tone} rounded-2xl px-4 py-3 flex items-center gap-3 sm:gap-4 cursor-pointer group`}
       >
-        <td className="px-4 sm:px-6 py-4 max-w-0 sm:max-w-xs">
+        <IconTile icon={season.icon} tone={season.tone} size="md" />
+        <div className="flex-1 min-w-0">
           <h4 className="font-bold text-slate-800 group-hover:text-indigo-600 transition-colors truncate">{a.title}</h4>
-          <p className="text-xs text-slate-500 line-clamp-1 hidden sm:block">{a.instructions.substring(0, 60)}...</p>
+          <p className="text-xs text-slate-500 truncate hidden sm:block">{a.instructions.substring(0, 80)}</p>
           <p className="text-xs text-slate-500 sm:hidden">{formatDate(a.dueDate, dateFormat)}</p>
-        </td>
-        <td className="px-4 sm:px-6 py-4 max-w-[200px] hidden md:table-cell">
-          <div className="flex flex-wrap gap-1">
-            {assignmentPrompts.length > 0 ? (
-              <>
-                {assignmentPrompts.slice(0, 2).map(p => (
-                  <span key={p!.id} className="text-xs bg-indigo-50 text-indigo-600 px-2 py-0.5 rounded-full font-medium truncate max-w-[160px]">
-                    {p!.title}
-                  </span>
-                ))}
-                {assignmentPrompts.length > 2 && (
-                  <span className="text-xs text-slate-400">+{assignmentPrompts.length - 2}</span>
-                )}
-              </>
-            ) : (
-              <span className="text-sm text-slate-400">No Prompt</span>
-            )}
-          </div>
-        </td>
-        <td className="px-4 sm:px-6 py-4 hidden sm:table-cell">
+        </div>
+        <div className="hidden md:flex flex-wrap justify-end gap-1 max-w-[240px]">
+          {assignmentPrompts.slice(0, 2).map(p => (
+            <span key={p!.id} className="camp-chip camp-tone-purple text-xs px-2.5 py-0.5 rounded-full font-medium truncate max-w-[170px]">{p!.title}</span>
+          ))}
+          {assignmentPrompts.length > 2 && <span className="text-xs text-slate-400 self-center">+{assignmentPrompts.length - 2}</span>}
+        </div>
+        <div className="hidden sm:block text-right flex-shrink-0 w-28">
           <div className="text-sm text-slate-700">{formatDate(a.dueDate, dateFormat)}</div>
-          <span className="text-[10px] bg-indigo-50 text-indigo-500 px-1.5 py-0.5 rounded-full font-semibold">{getTerm(a.dueDate)}</span>
-        </td>
-        <td className="px-4 sm:px-6 py-4">
-          <span className={`text-[10px] px-2 py-1 rounded-full font-bold uppercase ${
-            a.status === 'Open' ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-500'
-          }`}>
-            {a.status}
-          </span>
-        </td>
-      </tr>
+          <span className="camp-ink text-[11px] font-semibold">{term}</span>
+        </div>
+        <span className={`camp-chip text-[10px] px-2.5 py-1 rounded-full font-bold uppercase flex-shrink-0 ${a.status === 'Open' ? 'camp-tone-green' : 'camp-tone-slate'}`}>
+          {a.status}
+        </span>
+      </div>
     );
   };
 
@@ -406,43 +394,23 @@ const AssignmentsPage: React.FC<AssignmentsPageProps> = ({ assignments, prompts,
             groupedBySemester.map(([term, items]) => (
               <React.Fragment key={term}>
                 <div className="text-sm font-bold text-slate-400 uppercase tracking-widest pt-4 first:pt-0">{term}</div>
-                <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                  <table className="w-full text-left">
-                    <tbody className="divide-y divide-slate-100">
-                      {items.map(a => renderRow(a))}
-                    </tbody>
-                  </table>
+                <div className="space-y-2">
+                  {items.map(a => renderRow(a))}
                 </div>
               </React.Fragment>
             ))
           ) : (
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-              <table className="w-full text-left">
-                <thead className="bg-slate-50 text-slate-500 uppercase text-[10px] font-bold tracking-widest border-b border-slate-200">
-                  <tr>
-                    <th className="px-4 sm:px-6 py-4">Assignment</th>
-                    <th className="px-4 sm:px-6 py-4 hidden md:table-cell">Prompt</th>
-                    <th className="px-4 sm:px-6 py-4 hidden sm:table-cell">Due Date</th>
-                    <th className="px-4 sm:px-6 py-4">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {filteredAssignments.map(a => renderRow(a))}
-                  {filteredAssignments.length === 0 && (
-                    <tr>
-                      <td colSpan={4} className="p-4">
-                        <div className="border-2 border-dashed border-slate-200 rounded-3xl p-12 text-center">
-                          <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-4 text-slate-300 text-3xl">
-                            <i className="fa-solid fa-clipboard-list"></i>
-                          </div>
-                          <h3 className="font-bold text-slate-800 text-xl">No assignments found</h3>
-                          <p className="text-slate-500 mt-2">No assignments match your current filters.</p>
-                        </div>
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
+            <div className="space-y-2">
+              {filteredAssignments.map(a => renderRow(a))}
+              {filteredAssignments.length === 0 && (
+                <div className="border-2 border-dashed border-slate-200 rounded-3xl p-12 text-center">
+                  <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-4 text-slate-300 text-3xl">
+                    <i className="fa-solid fa-clipboard-list"></i>
+                  </div>
+                  <h3 className="font-bold text-slate-800 text-xl">No assignments found</h3>
+                  <p className="text-slate-500 mt-2">No assignments match your current filters.</p>
+                </div>
+              )}
             </div>
           )}
         </div>

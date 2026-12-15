@@ -23,6 +23,8 @@ import FavoritesPage from './views/FavoritesPage';
 import SemestersPage from './views/SemestersPage';
 import SemesterDetail from './views/SemesterDetail';
 import FeedbackPage from './views/FeedbackPage';
+import FeedbackPanel from './components/FeedbackPanel';
+import NotFoundState from './components/NotFoundState';
 import PlaylistsPage from './views/PlaylistsPage';
 import PlaylistDetail from './views/PlaylistDetail';
 import * as googleService from './services/googleService';
@@ -109,6 +111,7 @@ const App: React.FC = () => {
   const [upvotedPromptIds, setUpvotedPromptIds] = useState<string[]>([]);
   const [favoritedSubmissionIds, setFavoritedSubmissionIds] = useState<string[]>([]);
   const [upvotedIssueNumbers, setUpvotedIssueNumbers] = useState<number[]>([]);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [feedbackUpvoteCounts, setFeedbackUpvoteCounts] = useState<Record<number, number>>({});
   const [collaborations, setCollaborations] = useState<Collaboration[]>([]);
   const [availableTags, setAvailableTags] = useState<string[]>([]);
@@ -156,7 +159,7 @@ const App: React.FC = () => {
   const [submissionsGridSize, setSubmissionsGridSize] = useState<3 | 4 | 5>(() => {
     const stored = window.localStorage.getItem('camp-songs-grid');
     if (stored === '3' || stored === '4' || stored === '5') return Number(stored) as 3 | 4 | 5;
-    return 3;
+    return 4;
   });
   const [submissionsSearch, setSubmissionsSearch] = useState('');
   const [submissionsAssignmentFilter, setSubmissionsAssignmentFilter] = useState('all');
@@ -720,8 +723,6 @@ const App: React.FC = () => {
     const parsed = parsePath(window.location.pathname);
     if (!parsed.id) return;
 
-    hasResolvedUrl.current = true;
-
     let resolvedId: string | null = parsed.id;
     switch (parsed.view) {
       case 'prompt-detail':
@@ -744,7 +745,10 @@ const App: React.FC = () => {
         break;
     }
 
+    // Only stop once the slug really resolved. Data loads in stages (campers or
+    // assignments can arrive before submissions), so an early miss must retry.
     if (resolvedId) {
+      hasResolvedUrl.current = true;
       setActiveView(parsed.view);
       setSelectedId(resolvedId);
       window.history.replaceState({ view: parsed.view, id: resolvedId }, '', window.location.pathname);
@@ -840,12 +844,15 @@ const App: React.FC = () => {
     }
   };
 
-  const handleSubmitFeedback = async (data: { type: 'bug' | 'feature'; title: string; body: string }) => {
+  const handleSubmitFeedback = async (data: { type: 'bug' | 'feature'; title: string; body: string; screen?: string; element?: string }) => {
     if (!userProfile?.name) return;
     const label = data.type === 'bug' ? 'bug' : 'enhancement';
-    await googleService.createGitHubIssue({
+    // The screen is a view name plus a short id (see feedbackShared.ts): issues are public.
+    const meta = [data.screen && `Screen: ${data.screen}`, data.element].filter(Boolean).join('\n');
+    const body = meta ? `${data.body}${data.body ? '\n\n' : ''}${meta}` : data.body;
+    return googleService.createGitHubIssue({
       title: data.title,
-      body: data.body,
+      body,
       labels: [label],
       submittedBy: userProfile.name,
     });
@@ -1523,6 +1530,22 @@ const App: React.FC = () => {
     return Array.from(terms).sort((a, b) => getTermSortKey(b) - getTermSortKey(a));
   }, [assignments, submissions]);
 
+  // A detail page whose item isn't in the data: private, removed, or a mistyped link. While data is still
+  // loading, or while a short id from the URL is about to resolve to its full id, show nothing yet.
+  const renderMissing = (what: string, backView: ViewState, backLabel: string, ids: string[]) => {
+    const hasData = isLoggedIn ? isInitialSyncDone : hasPublicData;
+    const resolving = !selectedId || ids.some(id => id === selectedId || id.endsWith(selectedId));
+    if (!hasData || resolving) return null;
+    return (
+      <NotFoundState
+        what={what}
+        backLabel={backLabel}
+        onBack={() => navigateTo(backView)}
+        onSignIn={!isLoggedIn ? googleService.signIn : undefined}
+      />
+    );
+  };
+
   const renderView = () => {
     switch (activeView) {
       case 'dashboard':
@@ -1723,7 +1746,7 @@ const App: React.FC = () => {
             onToggleFavorite={handleToggleFavorite}
             collaborations={collaborations}
           />
-        ) : null;
+        ) : renderMissing('prompt', 'prompts', 'Back to prompts', prompts.map(x => x.id));
       case 'assignment-detail':
         const a = assignments.find(as => as.id === selectedId);
         return a ? (
@@ -1760,7 +1783,7 @@ const App: React.FC = () => {
             onCreatePlaylist={canWrite ? handleCreatePlaylist : undefined}
             allPlaylists={playlists.filter(p => !p.deletedAt)}
           />
-        ) : null;
+        ) : renderMissing('assignment', 'assignments', 'Back to assignments', assignments.map(x => x.id));
       case 'song-detail':
         const s = submissions.find(su => su.id === selectedId);
         return s ? (
@@ -1793,7 +1816,7 @@ const App: React.FC = () => {
             onCreatePlaylist={canWrite ? handleCreatePlaylist : undefined}
             allPlaylists={playlists.filter(p => !p.deletedAt)}
           />
-        ) : null;
+        ) : renderMissing('song', 'submissions', 'Back to songs', submissions.map(x => x.id));
       case 'bocas':
         return (
           <BOCAsPage
@@ -2139,6 +2162,23 @@ const App: React.FC = () => {
 
   return (
     <Layout
+      onToggleFeedback={() => setFeedbackOpen(o => !o)}
+      feedbackOpen={feedbackOpen}
+      feedbackPanel={isLoggedIn && !isPublicMode ? (
+        <FeedbackPanel
+        open={feedbackOpen}
+        onClose={() => setFeedbackOpen(false)}
+        view={activeView}
+        selectedId={selectedId}
+        userName={userProfile?.name}
+        upvotedIssueNumbers={upvotedIssueNumbers}
+        upvoteCounts={feedbackUpvoteCounts}
+        onUpvote={handleFeedbackUpvote}
+        onSubmit={handleSubmitFeedback}
+        onLoadUpvoteCounts={handleLoadFeedbackUpvoteCounts}
+        onOpenFullPage={() => { setFeedbackOpen(false); navigateTo('feedback'); }}
+      />
+      ) : undefined}
       activeView={activeView}
       onViewChange={(v) => navigateTo(v)}
       isSyncing={isSyncing}

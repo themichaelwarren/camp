@@ -1,6 +1,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { GitHubIssue, ViewState } from '../types';
+import { ViewState } from '../types';
+import { stripFeedbackMeta, timeAgo, useFeedbackIssues } from '../components/feedbackShared';
 
 type LabelFilter = 'all' | 'bug' | 'enhancement';
 type StateFilter = 'open' | 'closed' | 'all';
@@ -11,27 +12,13 @@ interface FeedbackPageProps {
   upvotedIssueNumbers: number[];
   upvoteCounts: Record<number, number>;
   onUpvote: (issueNumber: number) => void;
-  onSubmit: (data: { type: 'bug' | 'feature'; title: string; body: string }) => Promise<void>;
+  onSubmit: (data: { type: 'bug' | 'feature'; title: string; body: string }) => Promise<unknown>;
   onLoadUpvoteCounts: () => void;
   onNavigate: (view: ViewState) => void;
 }
 
-function timeAgo(dateStr: string): string {
-  const seconds = Math.floor((Date.now() - new Date(dateStr).getTime()) / 1000);
-  if (seconds < 60) return 'just now';
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes}m ago`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
-  const days = Math.floor(hours / 24);
-  if (days < 30) return `${days}d ago`;
-  const months = Math.floor(days / 30);
-  return `${months}mo ago`;
-}
-
 const FeedbackPage: React.FC<FeedbackPageProps> = ({ userProfile, upvotedIssueNumbers, upvoteCounts, onUpvote, onSubmit, onLoadUpvoteCounts, onNavigate }) => {
-  const [issues, setIssues] = useState<GitHubIssue[]>([]);
-  const [isLoadingIssues, setIsLoadingIssues] = useState(true);
+  const { issues, loading: isLoadingIssues, reload: fetchIssues } = useFeedbackIssues();
   const [search, setSearch] = useState('');
   const [labelFilter, setLabelFilter] = useState<LabelFilter>('all');
   const [stateFilter, setStateFilter] = useState<StateFilter>('open');
@@ -44,35 +31,7 @@ const FeedbackPage: React.FC<FeedbackPageProps> = ({ userProfile, upvotedIssueNu
 
   useEffect(() => {
     onLoadUpvoteCounts();
-    fetchIssues();
-  }, []);
-
-  const fetchIssues = async () => {
-    setIsLoadingIssues(true);
-    try {
-      const baseUrl = window.location.hostname === 'localhost' ? 'https://camp.themichaelwarren.com' : '';
-      const resp = await fetch(`${baseUrl}/api/github/issues`);
-      const data = await resp.json();
-      const all = (Array.isArray(data) ? data : [])
-        .map((i: any): GitHubIssue => ({
-          number: i.number,
-          title: i.title,
-          body: i.body || '',
-          state: i.state,
-          labels: (i.labels || []).map((l: any) => ({ name: l.name, color: l.color })),
-          created_at: i.created_at,
-          updated_at: i.updated_at,
-          html_url: i.html_url,
-          user: { login: i.user?.login || '', avatar_url: i.user?.avatar_url || '' },
-          comments: i.comments || 0,
-        }));
-      setIssues(all);
-    } catch (err) {
-      console.error('Failed to fetch GitHub issues', err);
-    } finally {
-      setIsLoadingIssues(false);
-    }
-  };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleSubmit = async () => {
     if (!feedbackTitle.trim() || isSubmitting) return;
@@ -135,7 +94,7 @@ const FeedbackPage: React.FC<FeedbackPageProps> = ({ userProfile, upvotedIssueNu
             {openCount} Open
           </span>
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest bg-slate-100 text-slate-500">
-            {closedCount} Closed
+            {closedCount} Fixed
           </span>
         </div>
       </div>
@@ -261,7 +220,7 @@ const FeedbackPage: React.FC<FeedbackPageProps> = ({ userProfile, upvotedIssueNu
           <div className="flex items-center gap-1 bg-slate-100 rounded-full p-0.5">
             {([
               { value: 'open' as StateFilter, label: 'Open' },
-              { value: 'closed' as StateFilter, label: 'Closed' },
+              { value: 'closed' as StateFilter, label: 'Fixed' },
               { value: 'all' as StateFilter, label: 'All' },
             ]).map(opt => (
               <button
@@ -308,10 +267,7 @@ const FeedbackPage: React.FC<FeedbackPageProps> = ({ userProfile, upvotedIssueNu
             // Extract "Submitted by: Name" from body
             const submittedByMatch = issue.body.match(/\*Submitted by: (.+?)\*/);
             const submittedBy = submittedByMatch ? submittedByMatch[1] : null;
-            const bodyPreview = issue.body
-              .replace(/---\n\*Submitted by:.*\*/, '')
-              .trim()
-              .slice(0, 200);
+            const bodyPreview = stripFeedbackMeta(issue.body).slice(0, 200);
 
             return (
               <div key={issue.number} className="bg-white border border-slate-200 rounded-2xl p-5 hover:border-slate-300 transition-colors">
@@ -355,7 +311,7 @@ const FeedbackPage: React.FC<FeedbackPageProps> = ({ userProfile, upvotedIssueNu
                       {issue.state === 'closed' && (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-widest bg-purple-100 text-purple-600">
                           <i className="fa-solid fa-check text-[8px]"></i>
-                          Done
+                          Fixed
                         </span>
                       )}
                       <h3 className="text-sm font-semibold text-slate-800">{issue.title}</h3>

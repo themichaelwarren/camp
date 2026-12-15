@@ -66,14 +66,16 @@ export function isLateSubmission(sub: Submission, assignment?: Assignment): bool
   return Math.min(...uploadTimes) > due.getTime();
 }
 
-export function getSeasonStyle(term: string): { bg: string; text: string; icon: string } {
+export type Tone = 'blue' | 'green' | 'purple' | 'amber' | 'rose' | 'orange' | 'slate';
+
+export function getSeasonStyle(term: string): { bg: string; text: string; icon: string; tone: Tone } {
   const season = term.split(' ')[0];
   switch (season) {
-    case 'Winter': return { bg: 'bg-sky-100', text: 'text-sky-700', icon: 'fa-snowflake' };
-    case 'Spring': return { bg: 'bg-emerald-100', text: 'text-emerald-700', icon: 'fa-leaf' };
-    case 'Summer': return { bg: 'bg-amber-100', text: 'text-amber-700', icon: 'fa-sun' };
-    case 'Fall':   return { bg: 'bg-orange-100', text: 'text-orange-700', icon: 'fa-wind' };
-    default:       return { bg: 'bg-slate-100', text: 'text-slate-600', icon: 'fa-calendar' };
+    case 'Winter': return { bg: 'bg-sky-100', text: 'text-sky-700', icon: 'fa-snowflake', tone: 'blue' };
+    case 'Spring': return { bg: 'bg-emerald-100', text: 'text-emerald-700', icon: 'fa-leaf', tone: 'green' };
+    case 'Summer': return { bg: 'bg-amber-100', text: 'text-amber-700', icon: 'fa-sun', tone: 'amber' };
+    case 'Fall':   return { bg: 'bg-orange-100', text: 'text-orange-700', icon: 'fa-wind', tone: 'orange' };
+    default:       return { bg: 'bg-slate-100', text: 'text-slate-600', icon: 'fa-calendar', tone: 'slate' };
   }
 }
 
