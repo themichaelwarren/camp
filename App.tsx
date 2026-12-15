@@ -2017,6 +2017,7 @@ const App: React.FC = () => {
             assignments={assignments.filter(a => !a.deletedAt)}
             submissions={submissions.filter(s => isSubmissionVisible(s, userProfile?.email || '', collaborations))}
             prompts={prompts.filter(p => !p.deletedAt)}
+            campers={campers}
             onViewDetail={(semester) => navigateTo('semester-detail', semester)}
             viewMode={semestersViewMode}
             onViewModeChange={setSemestersViewMode}

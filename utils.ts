@@ -30,11 +30,16 @@ export function isPlaylistVisible(
   return false;
 }
 
+/**
+ * Semesters follow the meteorological seasons: Winter Dec-Feb, Spring Mar-May, Summer Jun-Aug, Fall Sep-Nov.
+ * December belongs to the NEXT year's Winter (Dec 2026 is "Winter 2027"), so one winter never splits across two labels.
+ */
 export function getTerm(dateStr: string): string {
   const d = new Date(dateStr + (dateStr.includes('T') ? '' : 'T00:00:00'));
   const m = d.getMonth();
   const y = d.getFullYear();
-  const season = m < 3 ? 'Winter' : m < 6 ? 'Spring' : m < 9 ? 'Summer' : 'Fall';
+  if (m === 11) return `Winter ${y + 1}`;
+  const season = m < 2 ? 'Winter' : m < 5 ? 'Spring' : m < 8 ? 'Summer' : 'Fall';
   return `${season} ${y}`;
 }
 
@@ -43,6 +48,13 @@ const SEASON_ORDER: Record<string, number> = { Winter: 0, Spring: 1, Summer: 2, 
 export function getTermSortKey(term: string): number {
   const [season, year] = term.split(' ');
   return parseInt(year) * 10 + (SEASON_ORDER[season] ?? 0);
+}
+
+/** True when a camper has joined by the end of `term`, for terms up to the current one. Campers with no intake semester are not counted. */
+export function isEnrolledInTerm(intakeSemester: string | undefined, term: string): boolean {
+  if (!intakeSemester) return false;
+  const key = getTermSortKey(term);
+  return getTermSortKey(intakeSemester) <= key && key <= getTermSortKey(getTerm(new Date().toISOString()));
 }
 
 export function isCurrentOrFutureTerm(term: string): boolean {
