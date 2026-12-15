@@ -77,7 +77,7 @@ const PlayerDock: React.FC<PlayerDockProps> = ({
   const vol = playback.muted ? 0 : playback.volume;
 
   return (
-    <aside className="camp-player-dock hidden lg:flex flex-col w-[21rem] xl:w-[23rem] shrink-0 sticky top-0 h-screen bg-white border-l border-slate-200 z-20">
+    <aside className="camp-player-dock hidden lg:flex flex-col w-[21rem] xl:w-[23rem] shrink-0 sticky top-14 h-[calc(100vh-3.5rem)] bg-white border-l border-slate-200 z-20">
       {/* Header */}
       <div className="h-11 px-4 flex items-center justify-between border-b border-slate-200 shrink-0">
         <p className="text-[10px] font-bold uppercase tracking-widest text-slate-500 flex items-center gap-1.5">

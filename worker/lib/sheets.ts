@@ -7,7 +7,7 @@
  * - a short copy, shared by everyone, dropped as soon as anyone saves;
  * - a last good copy kept for a week, served when Google refuses (quota, outage),
  *   so the app shows slightly old data instead of an error.
- * Cache API copies are per data centre; a save elsewhere shows within the short TTL.
+ * Cache API copies are per data center; a save elsewhere shows within the short TTL.
  */
 import type { Env } from './env';
 import { getServiceAccountToken, SCOPE_SHEETS } from './google';

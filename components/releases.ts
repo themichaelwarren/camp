@@ -1,0 +1,80 @@
+import { useCallback, useEffect, useState } from 'react';
+
+/**
+ * What's new in Camp, newest first. Write these for campers, not developers: one release per
+ * thing worth telling people about. Add one with every change people will notice (the Feedback
+ * panel's "What's new" tab, the What's New page and the update dot all read this list).
+ * `fixes` are GitHub issue numbers this release fixed; their reports then say "Fixed in …".
+ */
+export interface Release {
+  id: string;        // YYYY-MM-DD, plus -b, -c if there is more than one that day
+  date: string;      // YYYY-MM-DD
+  title: string;
+  notes: string[];
+  fixes?: number[];
+}
+
+export const RELEASES: Release[] = [
+  {
+    id: '2026-12-15-b',
+    date: '2026-12-15',
+    title: 'Search and keyboard shortcuts',
+    notes: [
+      'Search everything: press / or Cmd+K (Ctrl+K on Windows). It finds songs, lyrics, About text, comments, campers, assignments, prompts, events and playlists, and shows the line it matched. Press Enter to open a result, or Cmd+Enter to play a song.',
+      'Press ? to see every shortcut. Go anywhere with G then a letter (G S for songs, G A for assignments). Use [ to hide the sidebar.',
+      'Player keys: Space or K to play and pause, left and right arrows to skip 15 seconds, Shift with the arrows for previous, next and volume, X to mute, F for full screen.',
+      'The mini player in the sidebar now matches the player panel, with a seek bar and a sliding title.',
+    ],
+  },
+  {
+    id: '2026-12-15',
+    date: '2026-12-15',
+    title: 'A new look for Camp',
+    notes: [
+      'A player panel beside the page, with full controls, your queue and lyrics. Minimize it to the sidebar. Shortcuts: Space plays and pauses, N is next, P is previous, M toggles the panel.',
+      'Songs, assignments, campers and song pages are redesigned. A song page has tabs for lyrics, about, versions and comments.',
+      'Softer colors, rounder shapes, and season colors on assignments.',
+      'This Feedback panel: tell us about the screen you are on, point at the exact part of the page, and see what is new here.',
+      'Fixed: reloading a song page could show a blank page. A private or removed song now says so.',
+    ],
+  },
+  {
+    id: '2026-12-07',
+    date: '2026-12-07',
+    title: 'Camp has a new home',
+    notes: [
+      'Camp now lives at camp.themichaelwarren.com. Old links keep working.',
+      'Camp is invite-only, and private songs are only visible to members.',
+      'Privacy and terms pages, linked from the footer.',
+      'Replies to an invitation email go to the person who invited you.',
+    ],
+  },
+];
+
+const KEY = 'camp-whatsnew-seen';
+const read = (): string | null => { try { return window.localStorage.getItem(KEY); } catch { return null; } };
+
+/** Whether the newest release has not been looked at in this browser yet. */
+export function useWhatsNew() {
+  const latest = RELEASES[0]?.id ?? null;
+  const [seen, setSeen] = useState<string | null>(read);
+
+  useEffect(() => {
+    const on = () => setSeen(read());
+    window.addEventListener('camp-whatsnew', on);
+    window.addEventListener('storage', on);
+    return () => { window.removeEventListener('camp-whatsnew', on); window.removeEventListener('storage', on); };
+  }, []);
+
+  const markSeen = useCallback(() => {
+    if (!latest) return;
+    try { window.localStorage.setItem(KEY, latest); } catch { /* storage off */ }
+    window.dispatchEvent(new Event('camp-whatsnew'));
+  }, [latest]);
+
+  return { unseen: !!latest && seen !== latest, markSeen };
+}
+
+/** The release that fixed a GitHub issue, if one says so. */
+export const releaseFixing = (issueNumber: number): Release | undefined =>
+  RELEASES.find(r => r.fixes?.includes(issueNumber));

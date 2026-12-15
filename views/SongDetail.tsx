@@ -393,7 +393,7 @@ const SongDetail: React.FC<SongDetailProps> = ({ submission, assignment, prompt,
 
   return (
     <>
-      <div className="space-y-6 animate-in fade-in duration-300">
+      <div className="space-y-6 animate-in fade-in duration-300 md:pl-6 lg:pl-10">
       {/* Header bar */}
       <div className="flex items-center justify-between max-w-4xl w-full">
         <div className="flex items-center gap-3 min-w-0">
@@ -544,7 +544,7 @@ const SongDetail: React.FC<SongDetailProps> = ({ submission, assignment, prompt,
       <div className="@container max-w-4xl w-full">
       <div className="space-y-6">
       <div className="@container min-w-0">
-      {/* Hero: the cover, large, over a soft wash of its own colours */}
+      {/* Hero: the cover, large, over a soft wash of its own colors */}
       <div className="relative rounded-3xl border border-slate-200 bg-white overflow-hidden">
       <div className="absolute inset-0 pointer-events-none" aria-hidden="true" style={{ background: 'radial-gradient(circle at 12% 0%, color-mix(in srgb, var(--pop) 38%, transparent), transparent 55%), radial-gradient(circle at 95% 100%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 50%)' }}></div>
       <div className="relative flex flex-col @xl:flex-row gap-6 @xl:gap-8 items-center @xl:items-start p-5 @xl:p-7">
@@ -744,54 +744,60 @@ const SongDetail: React.FC<SongDetailProps> = ({ submission, assignment, prompt,
               </>)}
               {currentUserEmail && onGiveBoca && !alreadyBocad && (
                 isOwnSong ? (
-                  <span className="inline-flex items-center gap-2 h-11 px-4 rounded-full border border-dashed border-slate-300 text-slate-400 text-sm font-semibold cursor-default" title="You can't BOCA your own song"><i className="fa-solid fa-star text-xs"></i>Your song</span>
+                  <span className="inline-flex items-center gap-2 h-11 px-4 rounded-full border border-dashed border-slate-300 text-slate-400 text-sm font-semibold cursor-default" title="You can't BOCA your own song"><i className="fa-solid fa-star text-xs"></i>You can't BOCA your own song</span>
                 ) : poolExhausted ? (
-                  <span className="inline-flex items-center gap-2 h-11 px-4 rounded-full border border-dashed border-slate-300 text-slate-400 text-sm font-semibold cursor-default" title="No BOCAs left this month"><i className="fa-solid fa-star text-xs"></i>No BOCAs left</span>
+                  <span className="inline-flex items-center gap-2 h-11 px-4 rounded-full border border-dashed border-slate-300 text-slate-400 text-sm font-semibold cursor-default" title="You have used all 3 of this month's BOCAs"><i className="fa-solid fa-star text-xs"></i>No BOCAs left this month</span>
                 ) : (
                   <button
                     onClick={() => { setEditingBocaId(null); setBocaReason(''); setShowBocaModal(true); }}
-                    title="Give this song a BOCA"
+                    title={`Give this song a BOCA (${3 - monthlyUsed} of 3 left this month)`}
                     className="inline-flex items-center gap-2 h-11 px-4 rounded-full bg-amber-400 hover:bg-amber-500 text-amber-900 font-bold text-sm transition-colors shadow-sm"
                   >
                     <i className="fa-solid fa-star text-xs"></i>
-                    BOCA
+                    Give a BOCA
+                    <span className="text-[10px] font-bold opacity-70 border-l border-amber-900/25 pl-2">{3 - monthlyUsed} left</span>
                   </button>
                 )
               )}
             </div>
           )}
 
-          {/* BOCA reasons */}
+          {/* BOCAs: everyone who gave one, with their reason if they wrote one */}
           {(() => {
-            const songBocas = bocas.filter(b => b.submissionId === submission.id && b.reason);
+            const songBocas = bocas
+              .filter(b => b.submissionId === submission.id)
+              .sort((a, b) => new Date(b.awardedAt).getTime() - new Date(a.awardedAt).getTime());
             if (songBocas.length === 0) return null;
             return (
-              <div className="space-y-2 max-w-lg">
-                {songBocas.map(b => {
-                  const giver = campers.find(c => c.email === b.fromEmail);
-                  return (
-                    <div key={b.id} className="border-l-2 border-amber-300 pl-3 py-0.5 flex gap-3 items-start">
-                      <i className="fa-solid fa-star text-amber-400 text-xs mt-1 flex-shrink-0"></i>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm text-slate-700">{b.reason}</p>
-                        <p className="text-[11px] text-slate-400 mt-0.5">— {giver?.name || b.fromEmail}</p>
+              <div className="max-w-lg">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-amber-600 flex items-center gap-1.5 mb-2">
+                  <i className="fa-solid fa-star"></i>{songBocas.length} {songBocas.length === 1 ? 'BOCA' : 'BOCAs'}
+                </p>
+                <div className="space-y-2">
+                  {songBocas.map(b => {
+                    const giver = campers.find(c => c.email === b.fromEmail);
+                    const mine = b.fromEmail === currentUserEmail;
+                    const when = new Date(b.awardedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+                    return (
+                      <div key={b.id} className="border-l-2 border-amber-300 pl-3 py-0.5 flex gap-3 items-start">
+                        <div className="min-w-0 flex-1">
+                          {b.reason ? <p className="text-sm text-slate-700">{b.reason}</p> : <p className="text-sm text-slate-400 italic">No reason given</p>}
+                          <p className="text-[11px] text-slate-400 mt-0.5">— {mine ? 'You' : giver?.name || b.fromEmail} · {when}</p>
+                        </div>
+                        {mine && onUpdateBocaReason && (
+                          <button
+                            onClick={() => { setEditingBocaId(b.id); setBocaReason(b.reason || ''); setShowBocaModal(true); }}
+                            className="text-amber-400 hover:text-amber-600 transition-colors mt-0.5 flex-shrink-0"
+                            title="Edit reason"
+                            aria-label="Edit your BOCA reason"
+                          >
+                            <i className="fa-solid fa-pen text-[10px]"></i>
+                          </button>
+                        )}
                       </div>
-                      {b.fromEmail === currentUserEmail && onUpdateBocaReason && (
-                        <button
-                          onClick={() => {
-                            setEditingBocaId(b.id);
-                            setBocaReason(b.reason || '');
-                            setShowBocaModal(true);
-                          }}
-                          className="text-amber-400 hover:text-amber-600 transition-colors mt-0.5 flex-shrink-0"
-                          title="Edit reason"
-                        >
-                          <i className="fa-solid fa-pen text-[10px]"></i>
-                        </button>
-                      )}
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
               </div>
             );
           })()}

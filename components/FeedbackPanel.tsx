@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ViewState } from '../types';
 import IconTile from './IconTile';
+import ReleaseList, { formatReleaseDate } from './ReleaseList';
+import { releaseFixing, useWhatsNew } from './releases';
 import { isComposingKey, parseScreen, screenKey, screenLabel, stripFeedbackMeta, submittedByOf, timeAgo, useFeedbackIssues } from './feedbackShared';
 import { POINTER_SKIP, PickedElement, describeElement, flashElement, parseElement, pickable } from './pagePointer';
 
@@ -33,6 +35,8 @@ const FeedbackPanel: React.FC<FeedbackPanelProps> = ({ open, onClose, view, sele
   const [note, setNote] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
   const [picked, setPicked] = useState<PickedElement | null>(null);
+  const [tab, setTab] = useState<'feedback' | 'new'>('feedback');
+  const { unseen, markSeen } = useWhatsNew();
   const titleRef = useRef<HTMLInputElement>(null);
 
   const here = screenKey(view, selectedId);
@@ -44,6 +48,10 @@ const FeedbackPanel: React.FC<FeedbackPanelProps> = ({ open, onClose, view, sele
     reload();
     setTimeout(() => titleRef.current?.focus(), 50);
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Looking at What's new counts as having seen it; leaving the form ends any pointing
+  useEffect(() => { if (open && tab === 'new') markSeen(); }, [open, tab, markSeen]);
+  useEffect(() => { if (tab !== 'feedback') setPicking(false); }, [tab]);
 
   // The pointer picks an element of the page and never lets the click through to it
   useEffect(() => {
@@ -143,7 +151,7 @@ const FeedbackPanel: React.FC<FeedbackPanelProps> = ({ open, onClose, view, sele
 
   return (
     <aside
-      className="fixed top-11 bottom-0 right-0 z-40 w-full sm:w-[380px] bg-white border-l border-slate-200 shadow-2xl flex flex-col lg:static lg:z-auto lg:top-auto lg:bottom-auto lg:sticky lg:top-0 lg:h-screen lg:w-[380px] lg:flex-shrink-0 lg:shadow-none"
+      className="fixed top-14 bottom-0 right-0 z-40 w-full sm:w-[380px] bg-white border-l border-slate-200 shadow-2xl flex flex-col lg:sticky lg:z-auto lg:top-14 lg:bottom-auto lg:right-auto lg:h-[calc(100vh-3.5rem)] lg:w-[380px] lg:flex-shrink-0 lg:shadow-none"
       aria-label="Feedback"
       onMouseDown={keepPageOpen}
       onPointerDown={keepPageOpen}
@@ -158,7 +166,16 @@ const FeedbackPanel: React.FC<FeedbackPanelProps> = ({ open, onClose, view, sele
         </div>
       </div>
 
-      {picking && (
+      <div className="px-4 pt-3 flex-shrink-0">
+        <div className="flex items-center gap-1 bg-slate-100 rounded-full p-1" role="tablist" aria-label="Feedback panel">
+          <button role="tab" aria-selected={tab === 'feedback'} onClick={() => setTab('feedback')} className={`flex-1 px-3 py-1.5 rounded-full text-xs font-bold transition-colors ${tab === 'feedback' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>Feedback</button>
+          <button role="tab" aria-selected={tab === 'new'} onClick={() => setTab('new')} className={`flex-1 px-3 py-1.5 rounded-full text-xs font-bold transition-colors flex items-center justify-center gap-1.5 ${tab === 'new' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>
+            What's new{unseen && <span className="w-2 h-2 rounded-full bg-amber-400" aria-label="New updates"></span>}
+          </button>
+        </div>
+      </div>
+
+      {tab === 'feedback' && picking && (
         <div role="status" className="camp-tint camp-tone-orange mx-4 mt-3 rounded-2xl px-4 py-3 flex items-start gap-3">
           <IconTile icon="fa-crosshairs" tone="orange" size="sm" />
           <div className="flex-1 text-sm text-slate-700 leading-snug">
@@ -169,6 +186,15 @@ const FeedbackPanel: React.FC<FeedbackPanelProps> = ({ open, onClose, view, sele
         </div>
       )}
 
+      {tab === 'new' ? (
+        <div className="flex-1 overflow-y-auto p-4 space-y-4">
+          <ReleaseList compact />
+          <p className="text-xs text-slate-500 text-center">
+            Something not working or missing?{' '}
+            <button onClick={() => setTab('feedback')} className="font-bold text-indigo-600 hover:underline">Tell us</button>
+          </p>
+        </div>
+      ) : (
       <div className="flex-1 overflow-y-auto">
         <div className="p-4 space-y-3 border-b border-slate-100">
           <div className="flex items-center gap-1 bg-slate-100 rounded-full p-1 w-fit">
@@ -273,7 +299,7 @@ const FeedbackPanel: React.FC<FeedbackPanelProps> = ({ open, onClose, view, sele
                   <li key={issue.number} className={`camp-tint camp-tone-${tone} rounded-2xl p-3 flex gap-3 items-start`}>
                     <IconTile icon={fixed ? 'fa-check' : isBug ? 'fa-bug' : 'fa-lightbulb'} tone={tone} size="md" />
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold text-slate-800 leading-snug">{issue.title}{fixed && <span className="camp-chip camp-tone-purple ml-2 align-middle text-[10px] font-bold px-1.5 py-0.5 rounded-full">Fixed</span>}</p>
+                      <p className="text-sm font-semibold text-slate-800 leading-snug">{issue.title}{fixed && <span className="camp-chip camp-tone-purple ml-2 align-middle text-[10px] font-bold px-1.5 py-0.5 rounded-full">{releaseFixing(issue.number) ? `Fixed in ${formatReleaseDate(releaseFixing(issue.number)!.date)}` : 'Fixed'}</span>}</p>
                       {preview && <p className="text-xs text-slate-500 mt-1 line-clamp-2">{preview}</p>}
                       {element && (
                         <p className="mt-1.5 flex items-center gap-1.5 text-[11px] text-slate-500 min-w-0">
@@ -305,6 +331,7 @@ const FeedbackPanel: React.FC<FeedbackPanelProps> = ({ open, onClose, view, sele
           )}
         </div>
       </div>
+      )}
     </aside>
   );
 };

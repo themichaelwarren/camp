@@ -4,6 +4,11 @@ import { buildPath, parsePath, parseHash, resolveShortId, getDefaultPageMeta, up
 import LegalPage from './views/LegalPage';
 import { DateFormat } from './utils';
 import Layout from './components/Layout';
+import SearchDialog from './components/SearchDialog';
+import ShortcutsSheet from './components/ShortcutsSheet';
+import { buildIndex, Hit } from './components/searchIndex';
+import { useDocText } from './components/useDocText';
+import { GO_KEYS, isTypingTarget, dialogOpen } from './components/shortcuts';
 import Dashboard from './views/Dashboard';
 import PromptsPage from './views/PromptsPage';
 import AssignmentsPage from './views/AssignmentsPage';
@@ -326,7 +331,7 @@ const App: React.FC = () => {
     const applyTheme = () => {
       const resolved = themePreference === 'system' ? (media.matches ? 'dark' : 'light') : themePreference;
       root.dataset.theme = resolved;
-      // Browser chrome (mobile address bar) matches the paper colour (styles/app.css --bg)
+      // Browser chrome (mobile address bar) matches the paper color (styles/app.css --bg)
       document.querySelector('meta[name="theme-color"]')?.setAttribute('content', resolved === 'dark' ? '#17150f' : '#f6f3ec');
     };
 
@@ -1520,6 +1525,105 @@ const App: React.FC = () => {
       .catch(err => console.error('Failed to mark all notifications read', err));
   };
 
+  // ---- Search, keyboard shortcuts ----
+  const startRadio = () => {
+    const tracks = submissions
+      .filter(s => getPrimaryVersion(s)?.id)
+      .map(s => {
+        const primary = getPrimaryVersion(s)!;
+        return {
+          versionId: primary.id,
+          title: s.title,
+          artist: getDisplayArtist(s, collaborations),
+          camperId: s.camperId,
+          submissionId: s.id,
+          artworkFileId: s.artworkFileId,
+          artworkUrl: s.artworkUrl,
+        } as PlayableTrack;
+      });
+    if (tracks.length > 0) handleStartJukebox(tracks);
+  };
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchEverOpened, setSearchEverOpened] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [goPending, setGoPending] = useState(false);
+  useEffect(() => { if (searchOpen) setSearchEverOpened(true); }, [searchOpen]);
+  const searchableSubmissions = useMemo(
+    () => submissions.filter(s => !s.deletedAt && isSubmissionVisible(s, userProfile?.email || '', collaborations)),
+    [submissions, userProfile?.email, collaborations]
+  );
+  // Lyrics and About text are fetched from Google Docs in the background, only once search has been opened
+  const docText = useDocText(searchableSubmissions, searchEverOpened);
+  const canGoTo = (view: ViewState) => (isPublicMode ? isPublicView(view) : isLoggedIn);
+  const searchDocs = useMemo(() => {
+    if (!searchEverOpened) return [];
+    const semesterNames = Array.from(new Set<string>(assignments.filter(a => !a.deletedAt).map(a => getTerm(a.dueDate))));
+    return buildIndex({
+      submissions: searchableSubmissions,
+      assignments: assignments.filter(a => !a.deletedAt),
+      prompts: isPublicMode ? [] : prompts,
+      campers,
+      events: isPublicMode ? [] : events,
+      playlists: playlists.filter(pl => isPlaylistVisible(pl, userProfile?.email || '', submissions)),
+      comments: isPublicMode ? [] : comments,
+      bocas,
+      statusUpdates,
+      semesters: semesterNames,
+      lyrics: docText.lyrics,
+      about: docText.about,
+      canGo: canGoTo,
+      actions: [
+        ...(isLoggedIn || isPublicMode ? [{ id: 'radio', title: 'Start Camp Radio', sub: 'Shuffle all songs', keywords: 'radio shuffle play jukebox music' }] : []),
+        { id: 'theme-light', title: 'Theme: light', keywords: 'appearance color' },
+        { id: 'theme-dark', title: 'Theme: dark', keywords: 'appearance color night' },
+        { id: 'theme-system', title: 'Theme: match my device', keywords: 'appearance color system auto' },
+        ...(isLoggedIn && !isPublicMode ? [{ id: 'feedback', title: 'Send feedback', sub: 'Report a bug or share an idea', keywords: 'report bug idea problem' }] : []),
+        { id: 'help', title: 'Keyboard shortcuts', sub: 'Press ?', keywords: 'keys hotkeys help' },
+      ],
+    });
+  }, [searchEverOpened, searchableSubmissions, assignments, prompts, campers, events, playlists, comments, bocas, statusUpdates, docText.lyrics, docText.about, isPublicMode, isLoggedIn, userProfile?.email]);
+
+  const openSearchHit = (hit: Hit, { play }: { play?: boolean }) => {
+    const t = hit.target;
+    if (t.action) {
+      if (t.action === 'radio') startRadio();
+      else if (t.action.startsWith('theme-')) setThemePreference(t.action.slice(6) as 'light' | 'dark' | 'system');
+      else if (t.action === 'feedback') setFeedbackOpen(true);
+      else if (t.action === 'help') setHelpOpen(true);
+      return;
+    }
+    if (t.view) navigateTo(t.view, t.id ?? null);
+    if (play && t.submissionId) {
+      const sub = submissions.find(x => x.id === t.submissionId);
+      const primary = sub && getPrimaryVersion(sub);
+      if (sub && primary) handlePlayTrack({ versionId: primary.id, title: sub.title, artist: getDisplayArtist(sub, collaborations), camperId: sub.camperId, submissionId: sub.id, assignmentId: sub.assignmentId, artworkFileId: sub.artworkFileId, artworkUrl: sub.artworkUrl });
+    }
+  };
+
+  // ⌘K / "/" search, "?" help, "g" then a letter to jump to a screen. Plain keys stay quiet while typing or while a dialog is open.
+  const keyCtx = useRef({ navigateTo, canGoTo });
+  keyCtx.current = { navigateTo, canGoTo };
+  useEffect(() => {
+    let goAt = 0;
+    let goTimer: ReturnType<typeof setTimeout> | undefined;
+    const endGo = () => { goAt = 0; setGoPending(false); if (goTimer) clearTimeout(goTimer); };
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); setHelpOpen(false); setSearchOpen(o => !o); return; }
+      if (e.metaKey || e.ctrlKey || e.altKey || isTypingTarget(e.target) || dialogOpen()) return;
+      if (e.key === '/') { e.preventDefault(); setSearchOpen(true); return; }
+      if (e.key === '?') { e.preventDefault(); setHelpOpen(true); return; }
+      if (goAt && Date.now() - goAt < 1500) {
+        const hit = GO_KEYS.find(g => g.key === e.key.toLowerCase());
+        endGo();
+        if (hit && keyCtx.current.canGoTo(hit.view)) { e.preventDefault(); keyCtx.current.navigateTo(hit.view); }
+        return;
+      }
+      if (e.key === 'g' && !e.shiftKey) { goAt = Date.now(); setGoPending(true); goTimer = setTimeout(endGo, 1500); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => { window.removeEventListener('keydown', onKey); if (goTimer) clearTimeout(goTimer); };
+  }, []);
+
   const allSemesters = useMemo(() => {
     const terms = new Set<string>();
     assignments.filter(a => !a.deletedAt).forEach(a => terms.add(getTerm(a.dueDate)));
@@ -2163,6 +2267,8 @@ const App: React.FC = () => {
   return (
     <Layout
       onToggleFeedback={() => setFeedbackOpen(o => !o)}
+      onOpenSearch={() => setSearchOpen(true)}
+      onOpenHelp={() => setHelpOpen(true)}
       feedbackOpen={feedbackOpen}
       feedbackPanel={isLoggedIn && !isPublicMode ? (
         <FeedbackPanel
@@ -2201,23 +2307,7 @@ const App: React.FC = () => {
       onNavigateToAssignment={(id) => navigateTo('assignment-detail', id)}
       isJukeboxMode={isJukeboxMode}
       onStopJukebox={handleStopJukebox}
-      onStartJukebox={() => {
-        const tracks = submissions
-          .filter(s => getPrimaryVersion(s)?.id)
-          .map(s => {
-            const primary = getPrimaryVersion(s)!;
-            return {
-              versionId: primary.id,
-              title: s.title,
-              artist: getDisplayArtist(s, collaborations),
-              camperId: s.camperId,
-              submissionId: s.id,
-              artworkFileId: s.artworkFileId,
-              artworkUrl: s.artworkUrl,
-            } as PlayableTrack;
-          });
-        if (tracks.length > 0) handleStartJukebox(tracks);
-      }}
+      onStartJukebox={startRadio}
       currentTrackLyricsDocUrl={player?.submissionId ? submissions.find(s => s.id === player.submissionId)?.lyricsDocUrl : undefined}
       currentTrackBocaCount={player ? bocas.filter(b => b.submissionId === player.submissionId).length : 0}
       isCurrentTrackFavorited={player?.submissionId ? favoritedSubmissionIds.includes(player.submissionId) : false}
@@ -2241,6 +2331,13 @@ const App: React.FC = () => {
       onNotificationNavigate={(view: ViewState, id: string) => navigateTo(view, id)}
     >
       {renderView()}
+      <SearchDialog open={searchOpen} onClose={() => setSearchOpen(false)} docs={searchDocs} progress={docText.progress} onOpenHit={openSearchHit} />
+      <ShortcutsSheet open={helpOpen} onClose={() => setHelpOpen(false)} />
+      {goPending && (
+        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[80] px-3 py-1.5 rounded-full bg-slate-800 text-white text-xs shadow-lg pointer-events-none">
+          Go to… <span className="opacity-70">H home · S songs · A assignments · P prompts · C campers · E events</span>
+        </div>
+      )}
     </Layout>
   );
 };

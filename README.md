@@ -90,7 +90,7 @@ camp/
 ├── utils.ts                   # Shared utility functions
 ├── router.ts                  # URL ↔ view mapping
 ├── index.html                 # Entry point, fonts
-├── styles/app.css             # Tailwind entry: colour tokens, light/dark
+├── styles/app.css             # Tailwind entry: color tokens, light/dark
 │
 ├── views/
 │   ├── Dashboard.tsx          # Home — stats, recent activity, deadlines
