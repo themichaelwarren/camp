@@ -6,6 +6,7 @@ import { DateFormat } from './utils';
 import Layout from './components/Layout';
 import SearchDialog from './components/SearchDialog';
 import ShortcutsSheet from './components/ShortcutsSheet';
+import StatusDialog from './components/StatusDialog';
 import { buildIndex, Hit } from './components/searchIndex';
 import { useDocText } from './components/useDocText';
 import { GO_KEYS, isTypingTarget, dialogOpen } from './components/shortcuts';
@@ -1525,6 +1526,26 @@ const App: React.FC = () => {
       .catch(err => console.error('Failed to mark all notifications read', err));
   };
 
+  // ---- Your own profile: location and status (camper page, user menu and search all use this) ----
+  const updateMyProfile = async (data: { location?: string; status?: string }) => {
+    const email = userProfile?.email;
+    if (!spreadsheetId || !email) return;
+    const updates = data.status !== undefined ? { ...data, statusUpdatedAt: new Date().toISOString() } : data;
+    await googleService.updateUserProfileDetails(spreadsheetId, { email, ...updates });
+    setCampers(prev => prev.map(c => c.email === email ? { ...c, ...updates } : c));
+    if (data.status && userProfile) {
+      const entry = await googleService.createStatusUpdate(spreadsheetId, { camperEmail: email, camperName: userProfile.name || email, status: data.status });
+      setStatusUpdates(prev => [entry, ...prev]);
+    }
+  };
+  const [statusOpen, setStatusOpen] = useState(false);
+  const myStatus = campers.find(c => c.email === userProfile?.email)?.status || '';
+  const myRecentStatuses = useMemo(
+    () => Array.from(new Set(statusUpdates.filter(u => u.camperEmail === userProfile?.email).sort((a, b) => b.timestamp.localeCompare(a.timestamp)).map(u => u.status))),
+    [statusUpdates, userProfile?.email]
+  );
+  const canSetStatus = isLoggedIn && !isPublicMode && !!userProfile?.email && campers.some(c => c.email === userProfile.email);
+
   // ---- Search, keyboard shortcuts ----
   const startRadio = () => {
     const tracks = submissions
@@ -1577,17 +1598,19 @@ const App: React.FC = () => {
         { id: 'theme-light', title: 'Theme: light', keywords: 'appearance color' },
         { id: 'theme-dark', title: 'Theme: dark', keywords: 'appearance color night' },
         { id: 'theme-system', title: 'Theme: match my device', keywords: 'appearance color system auto' },
+        ...(canSetStatus ? [{ id: 'status', title: 'Update my status', sub: myStatus ? `Now: ${myStatus}` : 'Tell camp what you are up to', keywords: 'status mood away busy writing what am i doing' }] : []),
         ...(isLoggedIn && !isPublicMode ? [{ id: 'feedback', title: 'Send feedback', sub: 'Report a bug or share an idea', keywords: 'report bug idea problem' }] : []),
         { id: 'help', title: 'Keyboard shortcuts', sub: 'Press ?', keywords: 'keys hotkeys help' },
       ],
     });
-  }, [searchEverOpened, searchableSubmissions, assignments, prompts, campers, events, playlists, comments, bocas, statusUpdates, docText.lyrics, docText.about, isPublicMode, isLoggedIn, userProfile?.email]);
+  }, [searchEverOpened, searchableSubmissions, assignments, prompts, campers, events, playlists, comments, bocas, statusUpdates, docText.lyrics, docText.about, isPublicMode, isLoggedIn, userProfile?.email, canSetStatus, myStatus]);
 
   const openSearchHit = (hit: Hit, { play }: { play?: boolean }) => {
     const t = hit.target;
     if (t.action) {
       if (t.action === 'radio') startRadio();
       else if (t.action.startsWith('theme-')) setThemePreference(t.action.slice(6) as 'light' | 'dark' | 'system');
+      else if (t.action === 'status') setStatusOpen(true);
       else if (t.action === 'feedback') setFeedbackOpen(true);
       else if (t.action === 'help') setHelpOpen(true);
       return;
@@ -2150,20 +2173,7 @@ const App: React.FC = () => {
             onAddToPlaylist={isLoggedIn ? handleAddToPlaylist : undefined}
             onCreatePlaylist={canWrite ? handleCreatePlaylist : undefined}
             isOwnProfile={camper.email === userProfile?.email}
-            onUpdateProfile={camper.email === userProfile?.email ? async (data) => {
-              if (!spreadsheetId) return;
-              const updates = data.status !== undefined ? { ...data, statusUpdatedAt: new Date().toISOString() } : data;
-              await googleService.updateUserProfileDetails(spreadsheetId, { email: camper.email, ...updates });
-              setCampers(prev => prev.map(c => c.email === camper.email ? { ...c, ...updates } : c));
-              if (data.status !== undefined && data.status && userProfile) {
-                const entry = await googleService.createStatusUpdate(spreadsheetId, {
-                  camperEmail: camper.email,
-                  camperName: userProfile.name,
-                  status: data.status
-                });
-                setStatusUpdates(prev => [entry, ...prev]);
-              }
-            } : undefined}
+            onUpdateProfile={camper.email === userProfile?.email ? updateMyProfile : undefined}
           />
         ) : null;
       default:
@@ -2270,6 +2280,8 @@ const App: React.FC = () => {
       onToggleFeedback={() => setFeedbackOpen(o => !o)}
       onOpenSearch={() => setSearchOpen(true)}
       onOpenHelp={() => setHelpOpen(true)}
+      onOpenStatus={canSetStatus ? () => setStatusOpen(true) : undefined}
+      currentStatus={myStatus}
       feedbackOpen={feedbackOpen}
       feedbackPanel={isLoggedIn && !isPublicMode ? (
         <FeedbackPanel
@@ -2334,6 +2346,7 @@ const App: React.FC = () => {
       {renderView()}
       <SearchDialog open={searchOpen} onClose={() => setSearchOpen(false)} docs={searchDocs} progress={docText.progress} onOpenHit={openSearchHit} />
       <ShortcutsSheet open={helpOpen} onClose={() => setHelpOpen(false)} />
+      <StatusDialog open={statusOpen} onClose={() => setStatusOpen(false)} current={myStatus} recent={myRecentStatuses} onSave={s => updateMyProfile({ status: s })} />
       {goPending && (
         <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[80] px-3 py-1.5 rounded-full bg-slate-800 text-white text-xs shadow-lg pointer-events-none">
           Go to… <span className="opacity-70">H home · S songs · A assignments · P prompts · C campers · E events</span>
