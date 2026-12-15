@@ -21,7 +21,7 @@
   --surface-hover: #efe9dd;
   --text: #1d1b16;          /* ink */
   --muted: #6b665b;
-  --border: #ddd6c8;
+  --border: #ebe5d8;        /* soft: cards get their edge from a shadow, not a line */
   --accent: #c4471f;        /* burnt orange: carries white text and reads as text on paper */
   --pop: #ffd43b;           /* Lucy's yellow, for small highlights; always dark ink on it */
   --on-pop: #1d1b16;
@@ -39,7 +39,7 @@
   --surface-hover: #2d2a21;
   --text: #f3eee2;
   --muted: #a8a191;
-  --border: #3d392e;
+  --border: #34312a;
   --accent: #d65a2e;
   color-scheme: dark;
 }
@@ -48,19 +48,20 @@
   --font-sans: "Jost", system-ui, -apple-system, sans-serif;
   --font-mono: "Space Mono", ui-monospace, monospace;
 
-  /* Lucy radii: 10 / 18 / 32, pills stay pills */
-  --radius-lg: 10px;
-  --radius-xl: 14px;
-  --radius-2xl: 18px;
-  --radius-3xl: 32px;
+  /* Smooth radii: generous, pills stay pills */
+  --radius-lg: 12px;
+  --radius-xl: 18px;
+  --radius-2xl: 24px;
+  --radius-3xl: 36px;
 
-  /* Soft, warm shadows (none in dark mode, below) */
-  --shadow-sm: 0 1px 2px 0 rgb(29 27 22 / 0.05);
-  --shadow: 0 1px 3px 0 rgb(29 27 22 / 0.07);
-  --shadow-md: 0 3px 8px -2px rgb(29 27 22 / 0.08);
-  --shadow-lg: 0 8px 20px -6px rgb(29 27 22 / 0.10);
-  --shadow-xl: 0 14px 30px -10px rgb(29 27 22 / 0.12);
-  --shadow-2xl: 0 24px 50px -16px rgb(29 27 22 / 0.18);
+  /* Soft, wide, low-contrast shadows: a tight contact shadow plus a long diffuse one
+     (none in dark mode, below) */
+  --shadow-sm: 0 1px 2px 0 rgb(29 27 22 / 0.04), 0 2px 10px -2px rgb(29 27 22 / 0.05);
+  --shadow: 0 1px 3px 0 rgb(29 27 22 / 0.05), 0 4px 16px -4px rgb(29 27 22 / 0.07);
+  --shadow-md: 0 2px 6px -1px rgb(29 27 22 / 0.05), 0 10px 28px -8px rgb(29 27 22 / 0.10);
+  --shadow-lg: 0 4px 10px -2px rgb(29 27 22 / 0.05), 0 18px 44px -12px rgb(29 27 22 / 0.14);
+  --shadow-xl: 0 6px 14px -4px rgb(29 27 22 / 0.06), 0 28px 64px -16px rgb(29 27 22 / 0.18);
+  --shadow-2xl: 0 10px 24px -6px rgb(29 27 22 / 0.08), 0 40px 90px -24px rgb(29 27 22 / 0.24);
 
   /* Card surface; text on coloured fills is kept white in dark mode below */
   --color-white: var(--surface);
@@ -240,6 +241,11 @@
   }
 
   body {
+    /* A faint warm glow in the corner, like a lamp on the paper */
+    background-image:
+      radial-gradient(1100px 620px at 92% -8%, color-mix(in oklab, var(--pop) 30%, transparent), transparent 72%),
+      radial-gradient(800px 520px at -6% 108%, color-mix(in oklab, var(--accent) 6%, transparent), transparent 70%);
+    background-attachment: fixed;
     background-color: var(--bg);
     color: var(--text);
     font-family: var(--font-sans);
@@ -271,6 +277,19 @@
     padding-right: 2.25rem !important;
   }
 }
+
+/* Cards float: a soft shadow instead of a hard edge. In the components layer, so any
+   shadow-* utility written on an element still wins. */
+@layer components {
+  :is([class~="bg-white"], .camp-card):is([class~="rounded-2xl"], [class~="rounded-3xl"]):is([class~="border"], .camp-card) {
+    box-shadow: var(--shadow-sm);
+    transition: box-shadow 0.2s ease, border-color 0.2s ease;
+  }
+  :is([class~="bg-white"], .camp-card):is([class~="rounded-2xl"], [class~="rounded-3xl"]):is([class~="border"], .camp-card):hover {
+    box-shadow: var(--shadow-md);
+  }
+}
+:root[data-theme="dark"] :is([class~="bg-white"], .camp-card) { box-shadow: none; }
 
 /* Small caps labels ("text-[10px] uppercase tracking-widest") in Lucy's mono */
 .uppercase.tracking-widest,
@@ -325,7 +344,13 @@
   border-right: 1px solid var(--border);
   box-shadow: none;
 }
-.camp-sidebar .bg-indigo-700 { color: var(--surface); box-shadow: none; }
+.camp-sidebar .bg-indigo-700 {
+  /* active item: a soft tint of the accent, not a solid ink pill */
+  background-color: color-mix(in oklab, var(--accent) 11%, var(--surface));
+  color: var(--accent);
+  box-shadow: none;
+}
+.camp-sidebar .bg-indigo-700 :is(.text-white, i, span) { color: var(--accent); }
 .camp-sidebar .theme-picker-active { background-color: var(--accent); color: #fff; }
 .camp-sidebar .bg-amber-400 { background-color: var(--pop); color: var(--on-pop); }
 
@@ -410,3 +435,100 @@
   white-space: normal;
   box-shadow: 0 4px 14px rgb(0 0 0 / 0.18);
 }
+
+/* Seek and volume sliders (components/PlayerBar.tsx, PlayerDock.tsx); --pct is the filled part */
+.camp-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--accent) var(--pct, 0%), var(--border) var(--pct, 0%));
+  cursor: pointer;
+  outline: none;
+}
+.camp-range:focus-visible { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); }
+.camp-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--surface);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+  transition: transform 0.1s;
+}
+.camp-range:hover::-webkit-slider-thumb { transform: scale(1.2); }
+.camp-range::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--surface);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+}
+
+/* Compact density for the layout preview: a touch smaller type overall */
+html { font-size: 15px; }
+
+/* ---------- Pastel tints: soft coloured rows and icon circles ----------
+   Pick a tone with camp-tone-*; camp-tint paints a row in it, camp-tile an icon circle. Every
+   shade is mixed from the tone and the surface, so dark mode follows by itself. */
+.camp-tone-blue   { --h: oklch(62% 0.17 255); }
+.camp-tone-green  { --h: oklch(64% 0.15 155); }
+.camp-tone-purple { --h: oklch(58% 0.19 300); }
+.camp-tone-amber  { --h: oklch(76% 0.16 82); }
+.camp-tone-rose   { --h: oklch(63% 0.20 15); }
+.camp-tone-orange { --h: var(--accent); }
+.camp-tone-slate  { --h: var(--muted); }
+
+.camp-tint {
+  background: color-mix(in oklab, var(--h, var(--accent)) 8%, var(--surface));
+  border: 1px solid color-mix(in oklab, var(--h, var(--accent)) 24%, var(--surface));
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.camp-tint:hover {
+  border-color: color-mix(in oklab, var(--h, var(--accent)) 38%, var(--surface));
+  box-shadow: var(--shadow-md);
+}
+.camp-tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--h, var(--accent)) 17%, var(--surface));
+  color: color-mix(in oklab, var(--h, var(--accent)) 80%, var(--text));
+}
+.camp-ink { color: color-mix(in oklab, var(--h, var(--accent)) 72%, var(--text)); }
+.camp-chip {
+  background: color-mix(in oklab, var(--h, var(--accent)) 13%, var(--surface));
+  color: color-mix(in oklab, var(--h, var(--accent)) 76%, var(--text));
+}
+
+/* Sidebar icons take their section's colour, like the icons in a settings list */
+.camp-sidebar [data-nav-group="Music"] > i { color: var(--accent); }
+.camp-sidebar [data-nav-group="Program"] > i { color: oklch(62% 0.17 255); }
+.camp-sidebar [data-nav-group="Community"] > i { color: oklch(64% 0.15 155); }
+.camp-sidebar [data-nav-group="Activity"] > i { color: oklch(76% 0.16 82); }
+.camp-sidebar .bg-indigo-700 > i { color: var(--accent) !important; }
+
+/* Sticker: small tilted badge for BOCAs and the like */
+.camp-sticker {
+  background: var(--pop);
+  color: var(--on-pop);
+  border-radius: 999px;
+  transform: rotate(3deg);
+  box-shadow: 0 1px 0 rgb(0 0 0 / 0.12), 0 3px 8px rgb(0 0 0 / 0.18);
+  white-space: nowrap;
+}
+/* Polaroid: a cover with a paper border, slightly crooked until you point at it */
+.camp-polaroid {
+  background: var(--surface);
+  padding: 0.6rem 0.6rem 1.6rem;
+  border-radius: 3px;
+  border: 1px solid var(--border);
+  box-shadow: 0 4px 10px -2px rgb(0 0 0 / 0.08), 0 24px 48px -16px rgb(0 0 0 / 0.28);
+  transform: rotate(-1.5deg);
+  transition: transform 0.3s;
+}
+.camp-polaroid:hover { transform: rotate(0deg); }

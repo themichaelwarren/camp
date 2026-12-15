@@ -1,5 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
+import IconTile from '../components/IconTile';
 import { createPortal } from 'react-dom';
 import { Assignment, Prompt, Submission, PlayableTrack, ViewState, Event, Boca, CamperProfile, Collaboration, Playlist } from '../types';
 import { DateFormat, formatDate, getDisplayArtist, trackFromSubmission, getTerm, getTermSortKey, parsePlaylistEntry, isAcceptingSubmissions, isLateSubmission, googleCalendarUrl, downloadIcs, toDateTimeLocalValue } from '../utils';
@@ -10,7 +11,9 @@ import CommentsSection from '../components/CommentsSection';
 import SubmitSongModal from '../components/SubmitSongModal';
 import * as googleService from '../services/googleService';
 import ConfirmModal from '../components/ConfirmModal';
-import PlaylistPickerButton from '../components/PlaylistPickerButton';
+import ArtworkImage from '../components/ArtworkImage';
+import SongCollection, { SongEnv, SongSection } from '../components/SongCollection';
+import { ViewSwitch } from '../components/CollectionToolbar';
 
 interface AssignmentDetailProps {
   assignment: Assignment;
@@ -52,7 +55,7 @@ const AssignmentDetail: React.FC<AssignmentDetailProps> = ({ assignment, prompt,
   const [showEventEditModal, setShowEventEditModal] = useState(false);
   const [showSubmitModal, setShowSubmitModal] = useState(false);
   const [isCreatingEvent, setIsCreatingEvent] = useState(false);
-  const [submissionsViewMode, setSubmissionsViewMode] = useState<'cards' | 'list'>('list');
+  const [submissionsViewMode, setSubmissionsViewMode] = useState<'cards' | 'list'>('cards');
   const [confirmClose, setConfirmClose] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -199,57 +202,149 @@ const AssignmentDetail: React.FC<AssignmentDetailProps> = ({ assignment, prompt,
   return (
     <>
     <div className="space-y-6 animate-in fade-in duration-300">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4 min-w-0">
+      {(() => {
+        const covers = submissions.filter(s => s.artworkFileId || s.artworkUrl).slice(0, 5);
+        return (
+      <header className="relative rounded-3xl border border-slate-200 bg-white overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-br from-indigo-50 via-transparent to-transparent pointer-events-none"></div>
+        <div className="relative flex flex-col md:flex-row md:items-center gap-5 p-5 md:p-6">
           <button title="Back to assignments"
             onClick={() => onNavigate('assignments')}
-            className="w-10 h-10 rounded-full border border-slate-200 flex items-center justify-center text-slate-500 hover:bg-slate-100 transition-colors shrink-0"
+            className="w-9 h-9 rounded-full border border-slate-200 flex items-center justify-center text-slate-500 hover:bg-slate-100 transition-colors shrink-0 self-start"
           >
             <i className="fa-solid fa-arrow-left"></i>
           </button>
-          <div className="min-w-0">
-            <h2 className="text-2xl md:text-3xl font-bold text-slate-800 truncate">{assignment.title}</h2>
-            <div className="flex items-center gap-2 mt-1 flex-wrap">
-              <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase ${
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2 flex-wrap text-xs mb-1.5">
+              <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider ${
                 assignment.status === 'Open' ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-500'
               }`}>
                 {assignment.status}
               </span>
-              {assignment.startDate && (
-                <span className="text-slate-400 text-xs font-medium">Started {formatDate(assignment.startDate, dateFormat)}</span>
-              )}
-              <span className="text-slate-400 text-xs font-medium">Due {formatDate(assignment.dueDate, dateFormat)}</span>
+              <span className="text-slate-400 font-medium">
+                {assignment.startDate ? `${formatDate(assignment.startDate, dateFormat)} → ` : 'Due '}{formatDate(assignment.dueDate, dateFormat)}
+              </span>
             </div>
+            <h2 className="text-3xl md:text-4xl font-bold text-slate-800 leading-tight">{assignment.title}</h2>
+            <p className="text-sm text-slate-500 mt-1.5">
+              <strong className="text-slate-700">{submissions.length}</strong> song{submissions.length !== 1 ? 's' : ''} from <strong className="text-slate-700">{participantCount}</strong> of {totalCampers} campers
+            </p>
           </div>
+          {covers.length > 0 && (
+            <div className="hidden sm:flex items-center pl-4 flex-shrink-0" aria-hidden="true">
+              {covers.map((s, i) => (
+                <div key={s.id} className="w-20 h-20 -ml-5 first:ml-0 rounded-lg overflow-hidden ring-4 ring-white shadow-md bg-slate-100" style={{ transform: `rotate(${(i % 2 ? 1 : -1) * (2 + i)}deg)`, zIndex: covers.length - i }}>
+                  <ArtworkImage fileId={s.artworkFileId} fallbackUrl={s.artworkUrl} alt="" className="w-full h-full object-cover" containerClassName="w-full h-full" fallback={<i className="fa-solid fa-music text-indigo-300"></i>} />
+                </div>
+              ))}
+            </div>
+          )}
+          {(onAddSubmission || onUpdate) && (
+            <div className="flex items-center gap-2 flex-shrink-0 self-start md:self-center">
+              {onAddSubmission && canSubmit && (
+                <button
+                  onClick={() => setShowSubmitModal(true)}
+                  className="inline-flex items-center gap-2 bg-indigo-600 text-white px-3.5 py-2 rounded-full text-[11px] font-bold uppercase tracking-widest hover:bg-indigo-700 transition-colors"
+                >
+                  <i className="fa-solid fa-cloud-arrow-up"></i>
+                  <span className="hidden sm:inline">Submit a song</span>
+                </button>
+              )}
+              {onUpdate && (
+                <button
+                  onClick={() => setShowEditModal(true)}
+                  className="inline-flex items-center gap-2 border border-slate-300 text-slate-700 px-3.5 py-2 rounded-full text-[11px] font-bold uppercase tracking-widest hover:bg-slate-100 transition-colors"
+                >
+                  <i className="fa-solid fa-pen"></i>
+                  <span className="hidden sm:inline">Edit</span>
+                </button>
+              )}
+            </div>
+          )}
         </div>
-        {(onAddSubmission || onUpdate) && (
-          <div className="flex items-center gap-2 flex-shrink-0">
-            {onAddSubmission && canSubmit && (
-              <button
-                onClick={() => setShowSubmitModal(true)}
-                className="inline-flex items-center gap-2 bg-green-600 text-white px-3 py-2 rounded-full text-[10px] font-bold uppercase tracking-widest hover:bg-green-700 transition-colors"
-              >
-                <i className="fa-solid fa-cloud-arrow-up"></i>
-                <span className="hidden sm:inline">Submit Song</span>
-              </button>
-            )}
-            {onUpdate && (
-              <button
-                onClick={() => setShowEditModal(true)}
-                className="inline-flex items-center gap-2 bg-slate-900 text-white px-3 py-2 rounded-full text-[10px] font-bold uppercase tracking-widest hover:bg-black transition-colors"
-              >
-                <i className="fa-solid fa-pen"></i>
-                <span className="hidden sm:inline">Edit</span>
-              </button>
-            )}
-          </div>
-        )}
-      </div>
+      </header>
+        );
+      })()}
 
-      <div className="space-y-6">
-        <div className="flex flex-col sm:flex-row gap-4">
+      <div className="grid lg:grid-cols-[minmax(0,1fr)_21rem] gap-6 items-start">
+        {/* Main column: the brief, then the songs */}
+        <div className="space-y-8 min-w-0">
+          <section>
+            <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-3">The brief</h3>
+            <div className="bg-white rounded-2xl border border-slate-200 p-5">
+              <MarkdownPreview content={assignment.instructions} className="text-slate-700" />
+            </div>
+          </section>
+
+          {(() => {
+            const regularSubmissions = submissions.filter(s => !s.isExtraCredit);
+            const extraCreditSubmissions = submissions.filter(s => s.isExtraCredit);
+            const allCount = regularSubmissions.length + extraCreditSubmissions.length;
+            const sections: SongSection[] = [
+              { key: 'regular', songs: regularSubmissions },
+              { key: 'ec', label: 'Extra credit', tone: 'extra-credit' as const, songs: extraCreditSubmissions },
+            ].filter(sec => sec.songs.length > 0);
+            const env: SongEnv = {
+              assignments, bocas, collaborations, dateFormat,
+              favoritedIds: favoritedSubmissionIds,
+              playingTrackId, queueingTrackId,
+              onOpen: (id) => onNavigate('song-detail', id),
+              onPlayTrack, onAddToQueue, onToggleFavorite,
+              playlists, onAddToPlaylist, onCreatePlaylist,
+            };
+            return (
+          <section>
+            <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
+              <div className="flex items-center gap-3">
+                <h3 className="text-xl font-bold text-slate-800">Submitted songs</h3>
+                <span className="text-sm font-bold text-slate-400">{allCount}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <ViewSwitch view={submissionsViewMode} onView={setSubmissionsViewMode} />
+                {submissions.some(s => s.versions?.length > 0 && s.versions[0].id) && (
+                  <button
+                    onClick={async () => {
+                      const playable = submissions.map(s => trackFromSubmission(s, collaborations)).filter((t): t is PlayableTrack => t !== null);
+                      onShufflePlay(playable);
+                    }}
+                    disabled={!!playingTrackId}
+                    className="inline-flex items-center gap-2 bg-indigo-600 text-white h-8 px-3.5 rounded-full text-[11px] font-bold uppercase tracking-widest hover:bg-indigo-700 transition-colors disabled:opacity-70"
+                  >
+                    <i className={`fa-solid ${playingTrackId ? 'fa-spinner fa-spin' : 'fa-shuffle'} text-xs`}></i>
+                    <span className="hidden sm:inline">Shuffle all</span>
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {allCount === 0 ? (
+              <div className="p-12 text-center bg-slate-50 rounded-3xl border-2 border-dashed border-slate-200 text-slate-400">
+                <i className="fa-solid fa-music text-3xl mb-4 opacity-20"></i>
+                <p className="font-medium">No songs for this assignment yet.</p>
+              </div>
+            ) : (
+              <SongCollection
+                sections={sections}
+                env={env}
+                view={submissionsViewMode}
+                gridSize={5}
+                showAssignment={false}
+                badgesFor={(s) => isLateSubmission(s, assignment) ? (
+                  <span className="bg-rose-50 text-rose-600 px-1.5 py-0.5 rounded-full text-[9px] font-bold flex items-center gap-0.5 flex-shrink-0" title="Fashionably late: submitted more than a week after the due date">
+                    <i className="fa-solid fa-clock text-[7px]"></i>LATE
+                  </span>
+                ) : null}
+              />
+            )}
+          </section>
+            );
+          })()}
+        </div>
+
+        {/* Side rail: progress, listening party, prompts */}
+        <aside className="space-y-4 lg:sticky lg:top-16">
           {/* Compact activity ring */}
-          <div className="flex items-center gap-4 bg-white rounded-2xl border border-slate-200 shadow-sm px-5 py-4">
+          <div className="camp-tint camp-tone-green rounded-2xl flex items-center gap-4 px-4 py-3.5">
             <svg width="48" height="48" viewBox="0 0 48 48" className="flex-shrink-0 text-slate-800 dark:text-slate-100">
               <circle cx="24" cy="24" r="20" fill="none" stroke="var(--border)" strokeWidth="5" />
               <circle
@@ -272,7 +367,7 @@ const AssignmentDetail: React.FC<AssignmentDetailProps> = ({ assignment, prompt,
           {/* Listening Party inline */}
           {assignmentEvent ? (
             assignment.status === 'Closed' ? (
-              <div className="flex items-center gap-4 bg-slate-50 rounded-2xl border border-slate-200 shadow-sm px-5 py-4 flex-1 min-w-0">
+              <div className="flex items-center gap-4 bg-slate-50 rounded-2xl border border-slate-200 shadow-sm px-4 py-3.5  min-w-0">
                 <div className="w-10 h-10 rounded-full bg-slate-200 flex items-center justify-center flex-shrink-0">
                   <i className="fa-solid fa-calendar-days text-slate-500 text-sm"></i>
                 </div>
@@ -285,7 +380,7 @@ const AssignmentDetail: React.FC<AssignmentDetailProps> = ({ assignment, prompt,
                 </div>
               </div>
             ) : (
-              <div className="flex items-center gap-4 bg-gradient-to-r from-green-50 to-green-100 rounded-2xl border border-green-200 shadow-sm px-5 py-4 flex-1 min-w-0">
+              <div className="flex items-center gap-4 bg-gradient-to-r from-green-50 to-green-100 rounded-2xl border border-green-200 shadow-sm px-4 py-3.5  min-w-0">
                 <div className="w-10 h-10 rounded-full bg-green-200 flex items-center justify-center flex-shrink-0">
                   <i className="fa-solid fa-calendar-days text-green-700 text-sm"></i>
                 </div>
@@ -345,7 +440,7 @@ const AssignmentDetail: React.FC<AssignmentDetailProps> = ({ assignment, prompt,
                 }
               }}
               disabled={isCreatingEvent}
-              className="flex items-center gap-4 bg-white rounded-2xl border-2 border-dashed border-slate-200 shadow-sm px-5 py-4 hover:border-green-300 hover:bg-green-50 transition-colors disabled:opacity-50 cursor-pointer"
+              className="flex items-center gap-4 bg-white rounded-2xl border-2 border-dashed border-slate-200 shadow-sm px-4 py-3.5 hover:border-green-300 hover:bg-green-50 transition-colors disabled:opacity-50 cursor-pointer"
             >
               <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center flex-shrink-0">
                 <i className={`fa-solid ${isCreatingEvent ? 'fa-spinner fa-spin' : 'fa-calendar-plus'} text-slate-400 text-sm`}></i>
@@ -356,270 +451,37 @@ const AssignmentDetail: React.FC<AssignmentDetailProps> = ({ assignment, prompt,
               </div>
             </button>
           ) : null}
-        </div>
-
-        <div className="space-y-6">
-          <section className="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm">
-            <div className="p-6 border-b border-slate-100">
-              <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-4">Instructions</h3>
-              <MarkdownPreview content={assignment.instructions} className="text-slate-700" />
-            </div>
-            {(() => {
-              const linkedPromptIds = assignment.promptIds?.length ? assignment.promptIds : [assignment.promptId].filter(Boolean);
-              const linkedPrompts = linkedPromptIds.map(pid => prompts.find(p => p.id === pid)).filter(Boolean);
-              if (linkedPrompts.length === 0) return null;
-              return (
-                <div className="bg-slate-50 p-6">
-                  <p className="text-[10px] font-bold text-slate-400 uppercase mb-3">
-                    Linked Prompt{linkedPrompts.length > 1 ? 's' : ''} ({linkedPrompts.length})
-                  </p>
-                  <div className="space-y-2">
-                    {linkedPrompts.map(p => (
-                      <div
-                        key={p!.id}
-                        onClick={() => onNavigate('prompt-detail', p!.id)}
-                        className="flex items-center justify-between p-3 bg-white rounded-xl border border-slate-100 cursor-pointer hover:bg-indigo-50 hover:border-indigo-200 transition-colors group"
-                      >
-                        <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 bg-indigo-50 rounded-lg flex items-center justify-center text-indigo-600">
-                            <i className="fa-solid fa-lightbulb text-sm"></i>
-                          </div>
-                          <span className="font-semibold text-sm text-slate-800 group-hover:text-indigo-600 transition-colors">
-                            {p!.title}
-                          </span>
-                        </div>
-                        <i className="fa-solid fa-arrow-right text-slate-300 group-hover:text-indigo-400 transition-colors"></i>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              );
-            })()}
-            {(() => {
-              const ecPromptIds = assignment.extraCreditPromptIds || [];
-              const ecPrompts = ecPromptIds.map(pid => prompts.find(p => p.id === pid)).filter(Boolean);
-              if (ecPrompts.length === 0) return null;
-              return (
-                <div className="bg-amber-50 p-6 border-t border-amber-100">
-                  <p className="text-[10px] font-bold text-amber-600 uppercase mb-3 flex items-center gap-1.5">
-                    <i className="fa-solid fa-star text-[8px]"></i>
-                    Extra Credit Prompt{ecPrompts.length > 1 ? 's' : ''} ({ecPrompts.length})
-                  </p>
-                  <div className="space-y-2">
-                    {ecPrompts.map(p => (
-                      <div
-                        key={p!.id}
-                        onClick={() => onNavigate('prompt-detail', p!.id)}
-                        className="flex items-center justify-between p-3 bg-white rounded-xl border border-amber-200 cursor-pointer hover:bg-amber-50 hover:border-amber-300 transition-colors group"
-                      >
-                        <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 bg-amber-100 rounded-lg flex items-center justify-center text-amber-600">
-                            <i className="fa-solid fa-star text-sm"></i>
-                          </div>
-                          <span className="font-semibold text-sm text-slate-800 group-hover:text-amber-700 transition-colors">
-                            {p!.title}
-                          </span>
-                        </div>
-                        <i className="fa-solid fa-arrow-right text-slate-300 group-hover:text-amber-400 transition-colors"></i>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              );
-            })()}
-          </section>
 
           {(() => {
-            const regularSubmissions = submissions.filter(s => !s.isExtraCredit);
-            const extraCreditSubmissions = submissions.filter(s => s.isExtraCredit);
-
-            const renderSubmissionCard = (s: Submission, isEC = false) => {
-              const track = trackFromSubmission(s, collaborations);
-              const bocaCount = bocas.filter(b => b.submissionId === s.id).length;
-              const isFav = favoritedSubmissionIds.includes(s.id);
-              const accent = isEC ? { bg: 'bg-amber-50', text: 'text-amber-600', hover: 'hover:bg-amber-100', border: 'border-amber-200', hoverBorder: 'hover:border-amber-300', hoverText: 'group-hover:text-amber-700', icon: 'fa-star' } : { bg: 'bg-indigo-50', text: 'text-indigo-600', hover: 'hover:bg-indigo-100', border: 'border-slate-200', hoverBorder: 'hover:border-indigo-300', hoverText: 'group-hover:text-indigo-600', icon: 'fa-music' };
-              return (
-                <div key={s.id} onClick={() => onNavigate('song-detail', s.id)} className={`bg-white p-6 rounded-2xl border ${accent.border} shadow-sm hover:shadow-md ${accent.hoverBorder} transition-all cursor-pointer group`}>
-                  <div className="flex items-center gap-4 mb-4">
-                    <div className={`w-10 h-10 ${accent.bg} ${accent.text} rounded-lg flex items-center justify-center ${accent.hover} transition-colors`}>
-                      <i className={`fa-solid ${accent.icon}`}></i>
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <h4 className={`font-bold text-slate-800 ${accent.hoverText} transition-colors truncate`}>{s.title}</h4>
-                        {bocaCount > 0 && (
-                          <span className="bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1 flex-shrink-0">
-                            <i className="fa-solid fa-star text-[8px]"></i>
-                            {bocaCount}
-                          </span>
-                        )}
-                        {isLateSubmission(s, assignment) && (
-                          <span className="bg-rose-50 text-rose-600 px-2 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1 flex-shrink-0" title="Submitted more than a week after the due date">
-                            <i className="fa-solid fa-clock text-[8px]"></i>
-                            Fashionably Late
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-[10px] text-slate-400 font-bold uppercase">{getDisplayArtist(s, collaborations)}</p>
-                    </div>
-                    <div className="flex gap-1.5 flex-shrink-0">
-                      <button onClick={(e) => { e.stopPropagation(); onToggleFavorite(s.id); }} className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${isFav ? 'bg-red-50 text-red-500' : 'bg-slate-50 text-slate-300 border border-slate-200 hover:text-red-400 hover:bg-red-50'}`} title={isFav ? 'Remove from favorites' : 'Add to favorites'}>
-                        <i className={`${isFav ? 'fa-solid' : 'fa-regular'} fa-heart text-xs`}></i>
-                      </button>
-                      {track && (
-                        <>
-                          <button onClick={(e) => { e.stopPropagation(); onPlayTrack(track); }} disabled={playingTrackId === track.versionId} className={`w-8 h-8 rounded-lg ${accent.bg} ${accent.text} flex items-center justify-center ${accent.hover} transition-colors`} title="Play">
-                            <i className={`fa-solid ${playingTrackId === track.versionId ? 'fa-spinner fa-spin' : 'fa-play'} text-xs`}></i>
-                          </button>
-                          <button onClick={(e) => { e.stopPropagation(); onAddToQueue(track); }} disabled={queueingTrackId === track.versionId} className="w-8 h-8 rounded-lg bg-slate-50 text-slate-400 border border-slate-200 flex items-center justify-center hover:bg-slate-100 transition-colors" title="Add to queue">
-                            <i className={`fa-solid ${queueingTrackId === track.versionId ? 'fa-spinner fa-spin' : 'fa-list'} text-xs`}></i>
-                          </button>
-                          {onAddToPlaylist && playlists && (
-                            <div onClick={e => e.stopPropagation()}>
-                              <PlaylistPickerButton submissionId={s.id} playlists={playlists} onAddToPlaylist={onAddToPlaylist} onCreatePlaylist={onCreatePlaylist} />
-                            </div>
-                          )}
-                        </>
-                      )}
-                    </div>
-                  </div>
-                  <div className="flex items-center justify-between text-[10px] text-slate-400 font-bold">
-                    <span>{s.versions.length} VERSION{s.versions.length !== 1 ? 'S' : ''}</span>
-                    <span>UPDATED {formatDate(s.updatedAt, dateFormat)}</span>
-                  </div>
-                </div>
-              );
-            };
-
-            const renderSubmissionRow = (s: Submission, isEC = false) => {
-              const track = trackFromSubmission(s, collaborations);
-              const bocaCount = bocas.filter(b => b.submissionId === s.id).length;
-              return (
-                <tr key={s.id} onClick={() => onNavigate('song-detail', s.id)} className="hover:bg-slate-50 cursor-pointer transition-colors">
-                  <td className="px-3 sm:px-4 py-3">
-                    <div className="flex items-center gap-3">
-                      <div className={`w-8 h-8 ${isEC ? 'bg-amber-50 text-amber-600' : 'bg-indigo-50 text-indigo-600'} rounded-lg flex items-center justify-center flex-shrink-0`}>
-                        <i className={`fa-solid ${isEC ? 'fa-star' : 'fa-music'} text-xs`}></i>
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className="font-bold text-sm text-slate-800 truncate">{s.title}</span>
-                          {bocaCount > 0 && (
-                            <span className="bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded-full text-[9px] font-bold flex items-center gap-0.5 flex-shrink-0">
-                              <i className="fa-solid fa-star text-[7px]"></i>{bocaCount}
-                            </span>
-                          )}
-                          {isEC && (
-                            <span className="bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded-full text-[9px] font-bold flex-shrink-0">EC</span>
-                          )}
-                          {isLateSubmission(s, assignment) && (
-                            <span className="bg-rose-50 text-rose-600 px-1.5 py-0.5 rounded-full text-[9px] font-bold flex items-center gap-0.5 flex-shrink-0" title="Fashionably late — submitted more than a week after the due date">
-                              <i className="fa-solid fa-clock text-[7px]"></i>LATE
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-[10px] text-slate-400 font-medium">{getDisplayArtist(s, collaborations)}</p>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-4 py-3 hidden sm:table-cell text-xs text-slate-500">{formatDate(s.updatedAt, dateFormat)}</td>
-                  <td className="px-4 py-3 hidden sm:table-cell">
-                    <div className="flex gap-1.5 justify-end">
-                      {track && (
-                        <>
-                          <button onClick={(e) => { e.stopPropagation(); onPlayTrack(track); }} disabled={playingTrackId === track.versionId} className={`w-7 h-7 rounded-lg ${isEC ? 'bg-amber-50 text-amber-600' : 'bg-indigo-50 text-indigo-600'} flex items-center justify-center hover:opacity-80 transition-colors`} title="Play">
-                            <i className={`fa-solid ${playingTrackId === track.versionId ? 'fa-spinner fa-spin' : 'fa-play'} text-[10px]`}></i>
-                          </button>
-                          <button onClick={(e) => { e.stopPropagation(); onAddToQueue(track); }} disabled={queueingTrackId === track.versionId} className="w-7 h-7 rounded-lg bg-slate-50 text-slate-400 border border-slate-200 flex items-center justify-center hover:bg-slate-100 transition-colors" title="Add to queue">
-                            <i className={`fa-solid ${queueingTrackId === track.versionId ? 'fa-spinner fa-spin' : 'fa-list'} text-[10px]`}></i>
-                          </button>
-                          {onAddToPlaylist && playlists && (
-                            <div onClick={e => e.stopPropagation()}>
-                              <PlaylistPickerButton submissionId={s.id} playlists={playlists} onAddToPlaylist={onAddToPlaylist} onCreatePlaylist={onCreatePlaylist} size="sm" />
-                            </div>
-                          )}
-                        </>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              );
-            };
-
-            const allDisplaySubmissions = [...regularSubmissions, ...extraCreditSubmissions];
-
-            return (<>
-          <section>
-            <div className="flex justify-between items-center mb-6">
-              <div className="flex items-center gap-3">
-                <h3 className="text-xl font-bold text-slate-800">Submitted Songs</h3>
-                <span className="bg-slate-100 text-slate-600 px-3 py-1 rounded-full text-xs font-bold">{allDisplaySubmissions.length}</span>
-                <div className="flex items-center gap-1 bg-white border border-slate-200 rounded-full p-1">
-                  <button onClick={() => setSubmissionsViewMode('cards')} className={`px-3 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-widest transition-colors ${submissionsViewMode === 'cards' ? 'bg-indigo-600 text-white' : 'text-slate-500 hover:text-slate-700'}`}>Cards</button>
-                  <button onClick={() => setSubmissionsViewMode('list')} className={`px-3 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-widest transition-colors ${submissionsViewMode === 'list' ? 'bg-indigo-600 text-white' : 'text-slate-500 hover:text-slate-700'}`}>List</button>
-                </div>
-              </div>
-              {submissions.some(s => s.versions?.length > 0 && s.versions[0].id) && (
-                <button
-                  onClick={async () => {
-                    const playable = submissions.map(s => trackFromSubmission(s, collaborations)).filter((t): t is PlayableTrack => t !== null);
-                    onShufflePlay(playable);
-                  }}
-                  disabled={!!playingTrackId}
-                  className="inline-flex items-center gap-2 bg-indigo-600 text-white px-3 py-2 rounded-full text-[10px] font-bold uppercase tracking-widest hover:bg-indigo-700 transition-colors disabled:opacity-70"
-                >
-                  <i className={`fa-solid ${playingTrackId ? 'fa-spinner fa-spin' : 'fa-shuffle'} text-xs`}></i>
-                  <span className="hidden sm:inline">Shuffle All ({submissions.filter(s => s.versions?.length > 0).length})</span>
-                </button>
-              )}
-            </div>
-
-            {allDisplaySubmissions.length === 0 ? (
-              <div className="p-12 text-center bg-slate-50 rounded-3xl border-2 border-dashed border-slate-200 text-slate-400">
-                <i className="fa-solid fa-music text-3xl mb-4 opacity-20"></i>
-                <p className="font-medium">No submissions for this project yet.</p>
-              </div>
-            ) : submissionsViewMode === 'cards' ? (
-              <>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {regularSubmissions.map(s => renderSubmissionCard(s, false))}
-                </div>
-                {extraCreditSubmissions.length > 0 && (
-                  <div className="mt-6">
-                    <div className="flex items-center gap-3 mb-4">
-                      <h4 className="text-sm font-bold text-amber-700 uppercase tracking-widest">Extra Credit</h4>
-                      <span className="bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1">
-                        <i className="fa-solid fa-star text-[8px]"></i>
-                        {extraCreditSubmissions.length}
-                      </span>
-                    </div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {extraCreditSubmissions.map(s => renderSubmissionCard(s, true))}
-                    </div>
-                  </div>
+            const linkedPromptIds = assignment.promptIds?.length ? assignment.promptIds : [assignment.promptId].filter(Boolean);
+            const linkedPrompts = linkedPromptIds.map(pid => prompts.find(p => p.id === pid)).filter(Boolean);
+            const ecPrompts = (assignment.extraCreditPromptIds || []).map(pid => prompts.find(p => p.id === pid)).filter(Boolean);
+            if (linkedPrompts.length === 0 && ecPrompts.length === 0) return null;
+            const row = (p: Prompt, extra: boolean) => (
+              <button
+                key={p.id}
+                onClick={() => onNavigate('prompt-detail', p.id)}
+                className={`w-full flex items-center gap-3 p-2.5 rounded-xl text-left transition-colors group ${extra ? 'hover:bg-amber-50' : 'hover:bg-slate-50'}`}
+              >
+                <IconTile icon={extra ? 'fa-star' : 'fa-lightbulb'} tone={extra ? 'amber' : 'purple'} size="sm" />
+                <span className="font-semibold text-sm text-slate-800 flex-1 min-w-0 truncate">{p.title}</span>
+                <i className="fa-solid fa-chevron-right text-slate-300 text-[10px] group-hover:text-slate-500"></i>
+              </button>
+            );
+            return (
+              <div className="bg-white rounded-2xl border border-slate-200 p-3">
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-2.5 pt-1 pb-1.5">Prompt{linkedPrompts.length > 1 ? 's' : ''}</p>
+                {linkedPrompts.map(p => row(p as Prompt, false))}
+                {ecPrompts.length > 0 && (
+                  <>
+                    <p className="text-[10px] font-bold text-amber-600 uppercase tracking-widest px-2.5 pt-3 pb-1.5 flex items-center gap-1.5"><i className="fa-solid fa-star text-[8px]"></i>Extra credit</p>
+                    {ecPrompts.map(p => row(p as Prompt, true))}
+                  </>
                 )}
-              </>
-            ) : (
-              <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
-                <table className="w-full text-left">
-                  <thead className="text-[10px] text-slate-400 uppercase font-bold tracking-widest border-b border-slate-200">
-                    <tr>
-                      <th className="px-3 sm:px-4 py-3">Song</th>
-                      <th className="px-4 py-3 hidden sm:table-cell">Updated</th>
-                      <th className="px-4 py-3 hidden sm:table-cell"></th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {regularSubmissions.map(s => renderSubmissionRow(s, false))}
-                    {extraCreditSubmissions.map(s => renderSubmissionRow(s, true))}
-                  </tbody>
-                </table>
               </div>
-            )}
-          </section>
-          </>);
+            );
           })()}
-        </div>
+        </aside>
       </div>
 
       {/* Playlists featuring songs from this assignment */}

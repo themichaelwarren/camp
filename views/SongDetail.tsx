@@ -1,5 +1,6 @@
 
 import React, { useState, useCallback, useRef, useEffect } from 'react';
+import IconTile from '../components/IconTile';
 import { Submission, Assignment, Prompt, ViewState, Boca, CamperProfile, Collaboration, CollaboratorRole, DocTextSegment, SongVersion, Playlist } from '../types';
 import { DateFormat, formatDate, getDisplayArtist, getArtistSegments, ArtistSegment, getPrimaryVersion, parsePlaylistEntry, isLateSubmission } from '../utils';
 import { buildPath } from '../router';
@@ -179,6 +180,22 @@ const SongDetail: React.FC<SongDetailProps> = ({ submission, assignment, prompt,
   const [showCopied, setShowCopied] = useState(false);
   const [confirmDeleteVersion, setConfirmDeleteVersion] = useState<string | null>(null);
   const [confirmDeleteSong, setConfirmDeleteSong] = useState(false);
+  const [panelTab, setPanelTab] = useState<'lyrics' | 'about' | 'versions' | 'comments'>(() => {
+    try {
+      const saved = localStorage.getItem('camp-song-tab');
+      if (saved === 'lyrics' || saved === 'about' || saved === 'versions' || saved === 'comments') return saved;
+    } catch {}
+    return 'lyrics';
+  });
+  useEffect(() => { try { localStorage.setItem('camp-song-tab', panelTab); } catch {} }, [panelTab]);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onDown = (e: MouseEvent) => { if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false); };
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [menuOpen]);
 
   const handleShare = useCallback(() => {
     const path = buildPath('song-detail', submission.id, submission.title);
@@ -378,13 +395,24 @@ const SongDetail: React.FC<SongDetailProps> = ({ submission, assignment, prompt,
     <>
       <div className="space-y-6 animate-in fade-in duration-300">
       {/* Header bar */}
-      <div className="flex items-center justify-between">
-        <button title="Back to songs"
-          onClick={() => onNavigate('submissions')}
-          className="w-10 h-10 rounded-full border border-slate-200 flex items-center justify-center text-slate-500 hover:bg-slate-100 transition-colors"
-        >
-          <i className="fa-solid fa-arrow-left"></i>
-        </button>
+      <div className="flex items-center justify-between max-w-4xl w-full">
+        <div className="flex items-center gap-3 min-w-0">
+          <button title="Back to songs"
+            onClick={() => onNavigate('submissions')}
+            className="w-9 h-9 rounded-full border border-slate-200 flex items-center justify-center text-slate-500 hover:bg-slate-100 transition-colors flex-shrink-0"
+          >
+            <i className="fa-solid fa-arrow-left"></i>
+          </button>
+          <nav className="flex items-center gap-1.5 text-sm text-slate-400 min-w-0" aria-label="Breadcrumb">
+            <button onClick={() => onNavigate('submissions')} className="hover:text-slate-700 transition-colors">Songs</button>
+            {assignment && (
+              <>
+                <i className="fa-solid fa-chevron-right text-[9px]"></i>
+                <button onClick={() => onNavigate('assignment-detail', assignment.id)} className="hover:text-slate-700 transition-colors truncate">{assignment.title}</button>
+              </>
+            )}
+          </nav>
+        </div>
         <div className="flex items-center gap-2">
           {(() => {
             const st = submission.status || 'shared';
@@ -464,14 +492,65 @@ const SongDetail: React.FC<SongDetailProps> = ({ submission, assignment, prompt,
               )}
             </span>
           )}
+          {canManageVersions && (
+            <div className="relative" ref={menuRef}>
+              <button
+                onClick={() => setMenuOpen(o => !o)}
+                className="w-9 h-9 rounded-full border border-slate-200 flex items-center justify-center text-slate-500 hover:bg-slate-100 transition-colors"
+                title="More actions"
+                aria-label="More actions"
+                aria-expanded={menuOpen}
+              >
+                <i className="fa-solid fa-ellipsis"></i>
+              </button>
+              {menuOpen && (
+                <div className="absolute right-0 top-full mt-2 w-56 bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden z-50 py-1 animate-in fade-in zoom-in-95 duration-150">
+                  <button
+                    onClick={() => { setMenuOpen(false); artworkInputRef.current?.click(); }}
+                    className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 text-left"
+                  >
+                    <i className="fa-solid fa-camera w-4 text-slate-400"></i>
+                    {isUploadingArtwork ? 'Uploading artwork…' : 'Change artwork'}
+                  </button>
+                  <button
+                    onClick={() => { setMenuOpen(false); setEditingField('title'); setEditValue(submission.title); }}
+                    className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 text-left"
+                  >
+                    <i className="fa-solid fa-pencil w-4 text-slate-400"></i>
+                    Rename
+                  </button>
+                  <button
+                    onClick={() => { setMenuOpen(false); setPanelTab('versions'); setShowUploadForm(true); }}
+                    className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 text-left"
+                  >
+                    <i className="fa-solid fa-cloud-arrow-up w-4 text-slate-400"></i>
+                    Upload a new version
+                  </button>
+                  <div className="my-1 border-t border-slate-100"></div>
+                  <button
+                    onClick={() => { setMenuOpen(false); setConfirmDeleteSong(true); }}
+                    className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-rose-600 hover:bg-rose-50 text-left"
+                  >
+                    <i className="fa-solid fa-trash w-4"></i>
+                    Delete song
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Hero section — album-page style */}
-      <div className="flex flex-col md:flex-row gap-6 md:gap-8 items-start">
+      <div className="@container max-w-4xl w-full">
+      <div className="space-y-6">
+      <div className="@container min-w-0">
+      {/* Hero: the cover, large, over a soft wash of its own colours */}
+      <div className="relative rounded-3xl border border-slate-200 bg-white overflow-hidden">
+      <div className="absolute inset-0 pointer-events-none" aria-hidden="true" style={{ background: 'radial-gradient(circle at 12% 0%, color-mix(in srgb, var(--pop) 38%, transparent), transparent 55%), radial-gradient(circle at 95% 100%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 50%)' }}></div>
+      <div className="relative flex flex-col @xl:flex-row gap-6 @xl:gap-8 items-center @xl:items-start p-5 @xl:p-7">
         {/* Artwork */}
-        <div className="relative w-full md:max-w-[280px] mx-auto md:mx-0 flex-shrink-0">
-          <div className="relative aspect-square rounded-2xl overflow-hidden bg-indigo-100 text-indigo-600 flex items-center justify-center border border-slate-200 shadow-sm group">
+        <div className="camp-polaroid relative w-full max-w-[280px] @xl:w-[250px] @xl:max-w-none flex-shrink-0">
+          <div className="relative aspect-square overflow-hidden bg-indigo-100 text-indigo-600 flex items-center justify-center group">
             <ArtworkImage
               fileId={submission.artworkFileId}
               fallbackUrl={submission.artworkUrl}
@@ -480,7 +559,7 @@ const SongDetail: React.FC<SongDetailProps> = ({ submission, assignment, prompt,
               fallback={<i className="fa-solid fa-compact-disc text-4xl"></i>}
             />
             {bocaCount > 0 && (
-              <div className="absolute top-3 right-3 bg-amber-400 text-amber-900 px-2.5 py-1 rounded-full font-bold text-xs flex items-center gap-1.5 shadow-lg z-10">
+              <div className="camp-sticker absolute top-3 right-3 px-2.5 py-1 font-bold text-xs flex items-center gap-1.5 z-10">
                 <i className="fa-solid fa-star"></i>
                 {bocaCount} {bocaCount === 1 ? 'BOCA' : 'BOCAs'}
               </div>
@@ -508,17 +587,6 @@ const SongDetail: React.FC<SongDetailProps> = ({ submission, assignment, prompt,
                     if (e.target.files?.[0]) handleInlineArtworkUpload(e.target.files[0]);
                   }}
                 />
-                <button
-                  onClick={(e) => { e.stopPropagation(); artworkInputRef.current?.click(); }}
-                  className="absolute bottom-3 right-3 w-10 h-10 rounded-full bg-white/90 hover:bg-white text-slate-600 flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-opacity z-20"
-                  title="Change artwork"
-                >
-                  {isUploadingArtwork ? (
-                    <i className="fa-solid fa-spinner fa-spin text-sm"></i>
-                  ) : (
-                    <i className="fa-solid fa-camera text-sm"></i>
-                  )}
-                </button>
               </>
             )}
           </div>
@@ -527,7 +595,7 @@ const SongDetail: React.FC<SongDetailProps> = ({ submission, assignment, prompt,
         {/* Metadata */}
         <div className="flex-1 min-w-0 w-full space-y-4 overflow-hidden">
           <div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 flex-wrap">
               {editingField === 'title' ? (
                 <input
                   type="text"
@@ -538,12 +606,12 @@ const SongDetail: React.FC<SongDetailProps> = ({ submission, assignment, prompt,
                     if (e.key === 'Escape') setEditingField(null);
                   }}
                   onBlur={() => handleInlineSave('title', editValue)}
-                  className="text-3xl font-bold text-slate-800 bg-transparent border-b-2 border-indigo-400 outline-none w-full"
+                  className="text-3xl @xl:text-4xl font-bold text-slate-800 bg-transparent border-b-2 border-indigo-400 outline-none w-full"
                   autoFocus
                 />
               ) : (
                 <h2
-                  className={`text-3xl font-bold text-slate-800 ${canManageVersions ? 'cursor-pointer hover:bg-slate-50 rounded-lg px-1 -mx-1 transition-colors group/title' : ''}`}
+                  className={`text-3xl @xl:text-4xl leading-tight font-bold text-slate-800 ${canManageVersions ? 'cursor-pointer hover:bg-slate-50 rounded-lg px-1 -mx-1 transition-colors group/title' : ''}`}
                   onClick={() => {
                     if (!canManageVersions) return;
                     setEditingField('title');
@@ -594,7 +662,7 @@ const SongDetail: React.FC<SongDetailProps> = ({ submission, assignment, prompt,
                 <i className={`fa-solid ${showCopied ? 'fa-check' : 'fa-share-from-square'} text-base`}></i>
               </button>
             </div>
-            <p className="text-sm mt-1">
+            <p className="text-base mt-2">
               {(() => {
                 const segments = getArtistSegments(submission, collaborations);
                 const primaries = segments.filter(s => !s.role || s.role === 'collaborator');
@@ -630,63 +698,65 @@ const SongDetail: React.FC<SongDetailProps> = ({ submission, assignment, prompt,
             </p>
           </div>
 
-          {/* Assignment & Prompt chips */}
+          {/* Where it came from: one quiet line, not two cards */}
           {(assignment || prompt) && (
-            <div className="flex flex-col sm:flex-row flex-wrap gap-3">
+            <p className="text-sm text-slate-500 flex flex-wrap items-center gap-x-2 gap-y-1 -mt-1">
               {assignment && (
-                <button
-                  onClick={() => onNavigate('assignment-detail', assignment.id)}
-                  className="bg-slate-100 hover:bg-slate-200 px-4 py-2.5 rounded-xl flex items-center gap-3 group transition-all w-full sm:w-auto overflow-hidden"
-                >
-                  <div className="w-8 h-8 bg-white rounded-lg flex items-center justify-center text-indigo-600 flex-shrink-0">
-                    <i className="fa-solid fa-tasks text-sm"></i>
-                  </div>
-                  <div className="text-left min-w-0">
-                    <p className="text-[10px] font-bold text-slate-400 uppercase">Assignment</p>
-                    <p className="text-xs font-bold text-slate-800 truncate">{assignment.title}</p>
-                  </div>
-                  <i className="fa-solid fa-arrow-right text-slate-300 group-hover:text-slate-500 flex-shrink-0"></i>
+                <button onClick={() => onNavigate('assignment-detail', assignment.id)} title="Open the assignment" className="inline-flex items-center gap-2 min-w-0 max-w-full hover:text-indigo-600 transition-colors">
+                  <IconTile icon="fa-tasks" tone="blue" size="sm" />
+                  <span className="truncate font-semibold">{assignment.title}</span>
                 </button>
               )}
+              {assignment && prompt && <span className="text-slate-300">·</span>}
               {prompt && (
-                <button
-                  onClick={() => onNavigate('prompt-detail', prompt.id)}
-                  className="bg-slate-100 hover:bg-slate-200 px-4 py-2.5 rounded-xl flex items-center gap-3 group transition-all w-full sm:w-auto overflow-hidden"
-                >
-                  <div className="w-8 h-8 bg-white rounded-lg flex items-center justify-center text-amber-500 flex-shrink-0">
-                    <i className="fa-solid fa-lightbulb text-sm"></i>
-                  </div>
-                  <div className="text-left min-w-0">
-                    <p className="text-[10px] font-bold text-slate-400 uppercase">Prompt</p>
-                    <p className="text-xs font-bold text-slate-800 truncate">{prompt.title}</p>
-                  </div>
-                  <i className="fa-solid fa-arrow-right text-slate-300 group-hover:text-slate-500 flex-shrink-0"></i>
+                <button onClick={() => onNavigate('prompt-detail', prompt.id)} title="Open the prompt" className="inline-flex items-center gap-2 min-w-0 max-w-full hover:text-indigo-600 transition-colors">
+                  <IconTile icon="fa-lightbulb" tone="amber" size="sm" />
+                  <span className="truncate">{prompt.title}</span>
                 </button>
               )}
-            </div>
+            </p>
           )}
 
-          {/* BOCA button */}
-          {currentUserEmail && onGiveBoca && !alreadyBocad && (
-            <div className="max-w-xs">
-              {isOwnSong ? (
-                <button disabled className="bg-slate-50 text-slate-400 border border-slate-200 py-2.5 px-4 rounded-xl font-bold text-sm flex items-center gap-2 cursor-not-allowed">
-                  <i className="fa-solid fa-star"></i>
-                  Can't BOCA your own song
-                </button>
-              ) : poolExhausted ? (
-                <button disabled className="bg-slate-50 text-slate-400 border border-slate-200 py-2.5 px-4 rounded-xl font-bold text-sm flex items-center gap-2 cursor-not-allowed">
-                  <i className="fa-solid fa-star"></i>
-                  No BOCAs left this month
-                </button>
-              ) : (
+          {/* Play, queue, playlist */}
+          {(primaryVersion || (currentUserEmail && onGiveBoca && !alreadyBocad)) && (
+            <div className="flex items-center gap-2 flex-wrap">
+              {primaryVersion && (<>
+              <button
+                onClick={() => loadAudio(primaryVersion.id)}
+                disabled={playingTrackId === primaryVersion.id}
+                className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white h-11 pl-5 pr-6 rounded-full font-bold text-sm shadow-md hover:shadow-lg active:scale-95 transition disabled:opacity-70"
+              >
+                <i className={`fa-solid ${playingTrackId === primaryVersion.id ? 'fa-spinner fa-spin' : 'fa-play'} text-xs`}></i>
+                Play
+              </button>
+              {onAddToQueue && (
                 <button
-                  onClick={() => { setEditingBocaId(null); setBocaReason(''); setShowBocaModal(true); }}
-                  className="bg-amber-400 hover:bg-amber-500 text-amber-900 py-2.5 px-4 rounded-xl font-bold text-sm flex items-center gap-2 transition-colors shadow-sm"
+                  onClick={() => onAddToQueue({ versionId: primaryVersion.id, title: submission.title, artist: getDisplayArtist(submission, collaborations), submissionId: submission.id, artworkFileId: submission.artworkFileId, artworkUrl: submission.artworkUrl })}
+                  disabled={queueingTrackId === primaryVersion.id}
+                  title="Add to queue" aria-label="Add to queue" className="inline-flex items-center justify-center h-11 w-11 rounded-full border border-slate-300 bg-white/80 text-slate-700 hover:bg-white text-sm transition disabled:opacity-60"
                 >
-                  <i className="fa-solid fa-star"></i>
-                  Give a BOCA
+                  <i className={`fa-solid ${queueingTrackId === primaryVersion.id ? 'fa-spinner fa-spin' : 'fa-list'} text-xs`}></i>
                 </button>
+              )}
+              {onAddToPlaylist && playlists && (
+                <PlaylistPickerButton submissionId={submission.id} versionId={primaryVersion.id} playlists={playlists} onAddToPlaylist={onAddToPlaylist} onCreatePlaylist={onCreatePlaylist} size="md" className="!w-11 !h-11 !rounded-full border border-slate-300 bg-white/80" />
+              )}
+              </>)}
+              {currentUserEmail && onGiveBoca && !alreadyBocad && (
+                isOwnSong ? (
+                  <span className="inline-flex items-center gap-2 h-11 px-4 rounded-full border border-dashed border-slate-300 text-slate-400 text-sm font-semibold cursor-default" title="You can't BOCA your own song"><i className="fa-solid fa-star text-xs"></i>Your song</span>
+                ) : poolExhausted ? (
+                  <span className="inline-flex items-center gap-2 h-11 px-4 rounded-full border border-dashed border-slate-300 text-slate-400 text-sm font-semibold cursor-default" title="No BOCAs left this month"><i className="fa-solid fa-star text-xs"></i>No BOCAs left</span>
+                ) : (
+                  <button
+                    onClick={() => { setEditingBocaId(null); setBocaReason(''); setShowBocaModal(true); }}
+                    title="Give this song a BOCA"
+                    className="inline-flex items-center gap-2 h-11 px-4 rounded-full bg-amber-400 hover:bg-amber-500 text-amber-900 font-bold text-sm transition-colors shadow-sm"
+                  >
+                    <i className="fa-solid fa-star text-xs"></i>
+                    BOCA
+                  </button>
+                )
               )}
             </div>
           )}
@@ -700,7 +770,7 @@ const SongDetail: React.FC<SongDetailProps> = ({ submission, assignment, prompt,
                 {songBocas.map(b => {
                   const giver = campers.find(c => c.email === b.fromEmail);
                   return (
-                    <div key={b.id} className="bg-amber-50/60 border border-amber-100 rounded-xl px-4 py-2.5 flex gap-3 items-start">
+                    <div key={b.id} className="border-l-2 border-amber-300 pl-3 py-0.5 flex gap-3 items-start">
                       <i className="fa-solid fa-star text-amber-400 text-xs mt-1 flex-shrink-0"></i>
                       <div className="min-w-0 flex-1">
                         <p className="text-sm text-slate-700">{b.reason}</p>
@@ -728,15 +798,22 @@ const SongDetail: React.FC<SongDetailProps> = ({ submission, assignment, prompt,
 
         </div>
       </div>
+      </div>
 
-      {/* Content sections */}
-      <div className="space-y-6">
-          <CollapsibleSection
-            title="Lyrics"
-            icon="fa-solid fa-align-left"
-            storageKey={`lyrics-${submission.id}`}
-            badge={docLyrics || submission.lyrics ? undefined : 'Empty'}
-            headerRight={currentUserEmail && submission.lyricsDocUrl ? (
+
+      </div>
+
+      {/* The sidebar: everything else about the song, one tab at a time */}
+      {(() => {
+        const hasAbout = !!(submission.aboutDocUrl || submission.details || canManageVersions);
+        const tabs: { id: 'lyrics' | 'about' | 'versions' | 'comments'; label: string; icon: string; count?: number }[] = [
+          { id: 'lyrics', label: 'Lyrics', icon: 'fa-align-left' },
+          ...(hasAbout ? [{ id: 'about' as const, label: 'About', icon: 'fa-circle-info' }] : []),
+          ...(currentUserEmail ? [{ id: 'versions' as const, label: 'Versions', icon: 'fa-clock-rotate-left', count: submission.versions.length }] : []),
+          ...(currentUser ? [{ id: 'comments' as const, label: 'Comments', icon: 'fa-comments' }] : []),
+        ];
+        const active = tabs.some(t => t.id === panelTab) ? panelTab : 'lyrics';
+        const lyricsActions = (currentUserEmail && submission.lyricsDocUrl ? (
               <div className="flex items-center gap-1.5">
                 <a
                   href={submission.lyricsDocUrl}
@@ -773,38 +850,8 @@ const SongDetail: React.FC<SongDetailProps> = ({ submission, assignment, prompt,
                 <i className="fa-solid fa-file-circle-plus text-[10px]"></i>
                 {isCreatingDoc ? 'Creating...' : 'Create Lyrics Doc'}
               </button>
-            ) : undefined}
-          >
-            <div className="font-serif">
-              {docLoading ? (
-                <p className="text-slate-400 italic">Loading lyrics...</p>
-              ) : docLyrics ? (
-                <div className="text-lg text-slate-800 leading-relaxed max-w-lg">
-                  {docLyrics.map((seg, i) =>
-                    seg.text === '\n' ? <br key={i} /> :
-                    seg.bold && seg.italic ? <strong key={i}><em>{seg.text}</em></strong> :
-                    seg.bold ? <strong key={i}>{seg.text}</strong> :
-                    seg.italic ? <em key={i}>{seg.text}</em> :
-                    <span key={i}>{seg.text}</span>
-                  )}
-                </div>
-              ) : submission.lyrics ? (
-                <div className="text-lg text-slate-800 leading-relaxed whitespace-pre-wrap max-w-lg">
-                  {submission.lyrics}
-                </div>
-              ) : (
-                <p className="text-slate-400 font-sans text-sm italic">No lyrics provided yet.</p>
-              )}
-            </div>
-          </CollapsibleSection>
-
-          {/* About This Song */}
-          {(submission.aboutDocUrl || canManageVersions) && (
-            <CollapsibleSection
-              title="About This Song"
-              icon="fa-solid fa-circle-info"
-              storageKey={`about-${submission.id}`}
-              headerRight={currentUserEmail && submission.aboutDocUrl ? (
+            ) : undefined);
+        const aboutActions = (currentUserEmail && submission.aboutDocUrl ? (
                 <div className="flex items-center gap-1.5">
                   <a
                     href={submission.aboutDocUrl}
@@ -841,8 +888,72 @@ const SongDetail: React.FC<SongDetailProps> = ({ submission, assignment, prompt,
                   <i className="fa-solid fa-file-circle-plus text-[10px]"></i>
                   {isCreatingAboutDoc ? 'Creating...' : 'Add About This Song'}
                 </button>
-              ) : undefined}
+              ) : undefined);
+        const prodActions = (canManageVersions && !editingField ? (
+                <button
+                  onClick={() => { setEditingField('details'); setEditValue(submission.details); }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-sans font-medium text-slate-500 hover:text-slate-700 bg-slate-50 hover:bg-slate-100 rounded-lg transition-colors border border-slate-200"
+                >
+                  <i className="fa-solid fa-pencil text-[10px]"></i>
+                  Edit
+                </button>
+              ) : undefined);
+        const sectionHead = 'text-[10px] font-bold uppercase tracking-widest text-slate-400';
+        return (
+      <div>
+        <div role="tablist" className="flex gap-2 border-b border-slate-200 overflow-x-auto">
+          {tabs.map(t => (
+            <button
+              key={t.id}
+              role="tab"
+              aria-selected={active === t.id}
+              onClick={() => setPanelTab(t.id)}
+              className={`relative flex items-center gap-2 px-3 py-3 text-sm font-bold whitespace-nowrap transition-colors ${active === t.id ? 'text-indigo-600' : 'text-slate-400 hover:text-slate-700'}`}
             >
+              <i className={`fa-solid ${t.icon} text-[11px]`}></i>
+              {t.label}
+              {t.count !== undefined && <span className="text-[10px] text-slate-400 font-bold">{t.count}</span>}
+              {active === t.id && <span className="absolute left-0 right-0 -bottom-px h-0.5 bg-indigo-600 rounded-full"></span>}
+            </button>
+          ))}
+        </div>
+
+        <div role="tabpanel" className="pt-6">
+          {active === 'lyrics' && (
+            <div>
+              {lyricsActions && <div className="flex justify-end mb-3">{lyricsActions}</div>}
+            <div className="font-serif">
+              {docLoading ? (
+                <p className="text-slate-400 italic">Loading lyrics...</p>
+              ) : docLyrics ? (
+                <div className="text-lg text-slate-800 leading-relaxed max-w-xl">
+                  {docLyrics.map((seg, i) =>
+                    seg.text === '\n' ? <br key={i} /> :
+                    seg.bold && seg.italic ? <strong key={i}><em>{seg.text}</em></strong> :
+                    seg.bold ? <strong key={i}>{seg.text}</strong> :
+                    seg.italic ? <em key={i}>{seg.text}</em> :
+                    <span key={i}>{seg.text}</span>
+                  )}
+                </div>
+              ) : submission.lyrics ? (
+                <div className="text-lg text-slate-800 leading-relaxed whitespace-pre-wrap max-w-xl">
+                  {submission.lyrics}
+                </div>
+              ) : (
+                <p className="text-slate-400 font-sans text-sm italic">No lyrics provided yet.</p>
+              )}
+            </div>
+            </div>
+          )}
+
+          {active === 'about' && hasAbout && (
+            <div className="space-y-8">
+              {(submission.aboutDocUrl || canManageVersions) && (
+                <section>
+                  <div className="flex items-center justify-between gap-2 mb-3">
+                    <h4 className={sectionHead}>About this song</h4>
+                    {aboutActions}
+                  </div>
               {aboutDocLoading ? (
                 <p className="text-slate-400 italic font-sans text-sm">Loading...</p>
               ) : aboutDocContent && aboutDocContent.length > 0 ? (
@@ -860,38 +971,14 @@ const SongDetail: React.FC<SongDetailProps> = ({ submission, assignment, prompt,
                   {canManageVersions ? 'No about section yet. Click the button above to create one.' : ''}
                 </p>
               )}
-              {canManageVersions && onAddCollaborator && onRemoveCollaborator && (
-                <div className="mt-8 pt-6 border-t border-slate-200">
-                  <CollaboratorEditor
-                    submissionId={submission.id}
-                    collaborations={collaborations.filter(c => c.submissionId === submission.id)}
-                    campers={campers}
-                    primaryCamperId={submission.camperId}
-                    onAdd={onAddCollaborator}
-                    onRemove={onRemoveCollaborator}
-                  />
-                </div>
+                </section>
               )}
-            </CollapsibleSection>
-          )}
-
-          {/* Production Notes */}
-          {(submission.details || canManageVersions) && (
-            <CollapsibleSection
-              title="Production Notes"
-              icon="fa-solid fa-sliders"
-              storageKey={`production-${submission.id}`}
-              badge={submission.details ? undefined : 'Empty'}
-              headerRight={canManageVersions && !editingField ? (
-                <button
-                  onClick={() => { setEditingField('details'); setEditValue(submission.details); }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-sans font-medium text-slate-500 hover:text-slate-700 bg-slate-50 hover:bg-slate-100 rounded-lg transition-colors border border-slate-200"
-                >
-                  <i className="fa-solid fa-pencil text-[10px]"></i>
-                  Edit
-                </button>
-              ) : undefined}
-            >
+              {(submission.details || canManageVersions) && (
+                <section>
+                  <div className="flex items-center justify-between gap-2 mb-3">
+                    <h4 className={sectionHead}>Production notes</h4>
+                    {prodActions}
+                  </div>
               {editingField === 'details' ? (
                 <div>
                   <MarkdownEditor
@@ -915,30 +1002,37 @@ const SongDetail: React.FC<SongDetailProps> = ({ submission, assignment, prompt,
                   {canManageVersions ? 'Click to add production notes...' : ''}
                 </p>
               )}
-            </CollapsibleSection>
+                </section>
+              )}
+              {canManageVersions && onAddCollaborator && onRemoveCollaborator && (
+                <section>
+                  <h4 className={sectionHead + ' mb-3'}>Credits</h4>
+                  <CollaboratorEditor
+                    submissionId={submission.id}
+                    collaborations={collaborations.filter(c => c.submissionId === submission.id)}
+                    campers={campers}
+                    primaryCamperId={submission.camperId}
+                    onAdd={onAddCollaborator}
+                    onRemove={onRemoveCollaborator}
+                  />
+                </section>
+              )}
+            </div>
           )}
 
-      </div>
-
-      {/* Version History */}
-      {currentUserEmail && (
-        <CollapsibleSection
-          title="Version History"
-          icon="fa-solid fa-clock-rotate-left"
-          storageKey={`versions-${submission.id}`}
-          badge={`${submission.versions.length} version${submission.versions.length !== 1 ? 's' : ''}`}
-          headerRight={canManageVersions && !showUploadForm ? (
-            <button
-              onClick={() => setShowUploadForm(true)}
-              className="inline-flex items-center gap-2 px-3 py-1.5 text-xs font-medium text-indigo-600 hover:text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition-colors border border-indigo-200"
-            >
-              <i className="fa-solid fa-cloud-arrow-up text-[10px]"></i>
-              Upload
-            </button>
-          ) : undefined}
-        >
+          {active === 'versions' && currentUserEmail && (
+            <div className="space-y-4">
+              {canManageVersions && !showUploadForm && (
+                <button
+                  onClick={() => setShowUploadForm(true)}
+                  className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-bold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 rounded-xl border border-indigo-200 transition-colors"
+                >
+                  <i className="fa-solid fa-cloud-arrow-up"></i>
+                  Upload a new version
+                </button>
+              )}
           {showUploadForm && (
-            <div className="p-4 rounded-2xl border border-indigo-200 bg-indigo-50/30 mb-4 space-y-3">
+            <div className="p-4 rounded-2xl border border-indigo-200 bg-indigo-50/30 space-y-3">
               <input
                 type="file"
                 accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac"
@@ -970,125 +1064,112 @@ const SongDetail: React.FC<SongDetailProps> = ({ submission, assignment, prompt,
             </div>
           )}
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <ul className="space-y-2">
             {submission.versions.length > 0 ? (
               submission.versions.map((v, idx) => {
                 const isPrimary = v.id === primaryVersion?.id;
                 return (
-                  <div key={v.id} className={`p-4 rounded-2xl border ${isPrimary ? 'border-green-200 bg-green-50/30' : 'border-slate-100 bg-slate-50'}`}>
-                    <div className="flex items-center justify-between mb-2">
-                      {isPrimary && (
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full border uppercase text-green-700 bg-white border-green-200">
-                          Primary
-                        </span>
-                      )}
-                      <span className={`text-[10px] text-slate-400 font-bold ${isPrimary ? '' : 'ml-auto'}`}>{formatDate(v.timestamp, dateFormat)}</span>
-                    </div>
-                    <p className="text-xs font-bold text-slate-800 truncate mb-1">{v.fileName}</p>
-                    {editingNotesId === v.id ? (
-                      <div className="flex gap-1.5 mb-3">
-                        <input
-                          type="text"
-                          value={editingNotesText}
-                          onChange={(e) => setEditingNotesText(e.target.value)}
-                          className="flex-1 px-2 py-1 rounded-lg border border-slate-200 text-[10px]"
-                          autoFocus
-                          onKeyDown={(e) => { if (e.key === 'Enter') handleSaveNotes(v.id); if (e.key === 'Escape') setEditingNotesId(null); }}
-                        />
-                        <button onClick={() => handleSaveNotes(v.id)} className="text-[10px] text-indigo-600 font-bold px-1.5">Save</button>
-                        <button onClick={() => setEditingNotesId(null)} className="text-[10px] text-slate-400 font-bold px-1.5">Cancel</button>
-                      </div>
-                    ) : (
-                      <p className="text-[10px] text-slate-500 italic mb-3 group/notes">
-                        "{v.notes}"
-                        {canManageVersions && (
-                          <button
-                            onClick={() => { setEditingNotesId(v.id); setEditingNotesText(v.notes); }}
-                            className="ml-1.5 text-slate-300 hover:text-slate-500 opacity-0 group-hover/notes:opacity-100 transition-opacity"
-                            title="Edit notes"
-                          >
-                            <i className="fa-solid fa-pencil text-[8px]"></i>
-                          </button>
-                        )}
-                      </p>
-                    )}
-                    <div className="flex gap-2">
+                  <li key={v.id} className={`rounded-xl border p-3 ${isPrimary ? 'border-green-200 bg-green-50/40' : 'border-slate-100 bg-slate-50'}`}>
+                    <div className="flex items-start gap-3">
                       <button
                         onClick={() => loadAudio(v.id)}
                         disabled={playingTrackId === v.id}
-                        className="flex-1 flex items-center justify-center gap-2 bg-white text-indigo-600 py-2 rounded-lg text-xs font-bold border border-indigo-100 hover:bg-indigo-600 hover:text-white transition-all shadow-sm"
+                        className="w-9 h-9 rounded-full bg-indigo-600 text-white flex items-center justify-center flex-shrink-0 hover:bg-indigo-700 transition disabled:opacity-70"
+                        title={`Play version ${idx + 1}`}
                       >
-                        <i className={`fa-solid ${playingTrackId === v.id ? 'fa-spinner fa-spin' : 'fa-play'}`}></i>
-                        {activeVersionId === v.id ? 'Loaded' : 'Play'}
+                        <i className={`fa-solid ${playingTrackId === v.id ? 'fa-spinner fa-spin' : 'fa-play'} text-xs`}></i>
                       </button>
-                      {onAddToQueue && (
-                        <button
-                          onClick={() => onAddToQueue({
-                            versionId: v.id,
-                            title: submission.title,
-                            artist: getDisplayArtist(submission, collaborations),
-                            submissionId: submission.id,
-                            artworkFileId: submission.artworkFileId,
-                            artworkUrl: submission.artworkUrl
-                          })}
-                          disabled={queueingTrackId === v.id}
-                          className="flex items-center justify-center gap-1.5 bg-white text-slate-500 py-2 px-3 rounded-lg text-xs font-bold border border-slate-200 hover:bg-slate-100 hover:text-slate-700 transition-all shadow-sm disabled:opacity-50"
-                          title="Add to queue"
-                        >
-                          <i className={`fa-solid ${queueingTrackId === v.id ? 'fa-spinner fa-spin' : 'fa-list'}`}></i>
-                        </button>
-                      )}
-                      {onAddToPlaylist && playlists && (
-                        <PlaylistPickerButton
-                          submissionId={submission.id}
-                          versionId={v.id}
-                          playlists={playlists}
-                          onAddToPlaylist={onAddToPlaylist}
-                          onCreatePlaylist={onCreatePlaylist}
-                        />
-                      )}
-                    </div>
-                    {canManageVersions && (
-                      <div className="flex items-center gap-3 mt-2 pt-2 border-t border-slate-100">
-                        {!isPrimary && (
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <p className="text-sm font-semibold text-slate-800">Version {idx + 1}</p>
+                          {isPrimary && <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full uppercase text-green-700 bg-white border border-green-200">Primary</span>}
+                          {activeVersionId === v.id && <span className="text-[9px] font-bold text-indigo-500 uppercase">Loaded</span>}
+                        </div>
+                        <p className="text-[11px] text-slate-400 truncate">{formatDate(v.timestamp, dateFormat)} · {v.fileName}</p>
+                        {editingNotesId === v.id ? (
+                          <div className="flex gap-1.5 mt-1.5">
+                            <input
+                              type="text"
+                              value={editingNotesText}
+                              onChange={(e) => setEditingNotesText(e.target.value)}
+                              className="flex-1 min-w-0 px-2 py-1 rounded-lg border border-slate-200 text-xs"
+                              autoFocus
+                              onKeyDown={(e) => { if (e.key === 'Enter') handleSaveNotes(v.id); if (e.key === 'Escape') setEditingNotesId(null); }}
+                            />
+                            <button onClick={() => handleSaveNotes(v.id)} className="text-xs text-indigo-600 font-bold px-1.5">Save</button>
+                            <button onClick={() => setEditingNotesId(null)} className="text-xs text-slate-400 font-bold px-1.5">Cancel</button>
+                          </div>
+                        ) : (v.notes || canManageVersions) && (
+                          <p className="text-xs text-slate-500 italic mt-1 group/notes">
+                            {v.notes ? `“${v.notes}”` : <span className="text-slate-300 not-italic">No notes</span>}
+                            {canManageVersions && (
+                              <button
+                                onClick={() => { setEditingNotesId(v.id); setEditingNotesText(v.notes); }}
+                                className="ml-1.5 text-slate-300 hover:text-slate-500 sm:opacity-0 sm:group-hover/notes:opacity-100 transition-opacity"
+                                title="Edit notes"
+                              >
+                                <i className="fa-solid fa-pencil text-[9px]"></i>
+                              </button>
+                            )}
+                          </p>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1 flex-shrink-0">
+                        {onAddToQueue && (
                           <button
-                            onClick={() => handleSetPrimary(v.id)}
-                            className="text-[10px] text-indigo-600 hover:text-indigo-800 font-bold"
+                            onClick={() => onAddToQueue({ versionId: v.id, title: submission.title, artist: getDisplayArtist(submission, collaborations), submissionId: submission.id, artworkFileId: submission.artworkFileId, artworkUrl: submission.artworkUrl })}
+                            disabled={queueingTrackId === v.id}
+                            className="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:bg-white hover:text-slate-700 transition disabled:opacity-50"
+                            title="Add to queue"
                           >
-                            <i className="fa-solid fa-star mr-1"></i>Set Primary
+                            <i className={`fa-solid ${queueingTrackId === v.id ? 'fa-spinner fa-spin' : 'fa-list'} text-xs`}></i>
+                          </button>
+                        )}
+                        {onAddToPlaylist && playlists && (
+                          <PlaylistPickerButton submissionId={submission.id} versionId={v.id} playlists={playlists} onAddToPlaylist={onAddToPlaylist} onCreatePlaylist={onCreatePlaylist} />
+                        )}
+                      </div>
+                    </div>
+                    {canManageVersions && (!isPrimary || submission.versions.length > 1) && (
+                      <div className="flex items-center gap-3 mt-2 pt-2 border-t border-slate-200/70 text-[11px] font-bold">
+                        {!isPrimary && (
+                          <button onClick={() => handleSetPrimary(v.id)} className="text-indigo-600 hover:text-indigo-800">
+                            <i className="fa-solid fa-star mr-1"></i>Make primary
                           </button>
                         )}
                         {submission.versions.length > 1 && (
-                          <button
-                            onClick={() => handleDeleteVersion(v.id)}
-                            className="text-[10px] text-rose-500 hover:text-rose-700 font-bold ml-auto"
-                          >
+                          <button onClick={() => handleDeleteVersion(v.id)} className="text-rose-500 hover:text-rose-700 ml-auto">
                             <i className="fa-solid fa-trash mr-1"></i>Delete
                           </button>
                         )}
                       </div>
                     )}
-                  </div>
+                  </li>
                 );
               })
             ) : (
-              <p className="text-slate-400 text-sm italic text-center py-4 col-span-2">No audio versions yet.</p>
+              <li className="text-slate-400 text-sm italic text-center py-6">No audio versions yet.</li>
             )}
-          </div>
-        </CollapsibleSection>
-      )}
+          </ul>
+            </div>
+          )}
 
-      {canManageVersions && (
-        <section className="bg-white rounded-3xl border border-rose-100 shadow-sm p-6">
-          <button
-            onClick={() => setConfirmDeleteSong(true)}
-            className="w-full text-rose-500 hover:text-rose-700 text-xs font-bold uppercase tracking-widest transition-colors"
-          >
-            <i className="fa-solid fa-trash mr-2"></i>
-            Delete Song
-          </button>
-        </section>
-      )}
+          {active === 'comments' && currentUser && (
+            <CommentsSection
+              bare
+              entityType="song"
+              entityId={submission.id}
+              spreadsheetId={spreadsheetId}
+              currentUser={currentUser}
+              campers={campers}
+              entityOwnerEmail={submission.camperId}
+              entityTitle={submission.title}
+            />
+          )}
+        </div>
+      </div>
+        );
+      })()}
 
       {/* Featured on playlists */}
       {(() => {
@@ -1125,18 +1206,8 @@ const SongDetail: React.FC<SongDetailProps> = ({ submission, assignment, prompt,
           </section>
         );
       })()}
-
-      {currentUser && (
-        <CommentsSection
-          entityType="song"
-          entityId={submission.id}
-          spreadsheetId={spreadsheetId}
-          currentUser={currentUser}
-          campers={campers}
-          entityOwnerEmail={submission.camperId}
-          entityTitle={submission.title}
-        />
-      )}
+      </div>
+      </div>
       </div>
 
       {/* BOCA Reason Modal (create or edit) */}

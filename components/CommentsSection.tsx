@@ -13,9 +13,12 @@ interface CommentsSectionProps {
   campers?: CamperProfile[];
   entityOwnerEmail?: string;
   entityTitle?: string;
+  /** Drop the card around it, for use inside another panel */
+  bare?: boolean;
 }
 
 const CommentsSection: React.FC<CommentsSectionProps> = ({
+  bare = false,
   entityType,
   entityId,
   spreadsheetId,
@@ -244,7 +247,7 @@ const CommentsSection: React.FC<CommentsSectionProps> = ({
 
   if (isLoading) {
     return (
-      <section className="bg-white rounded-3xl border border-slate-200 shadow-sm p-8">
+      <section className={bare ? 'min-w-0' : 'bg-white rounded-3xl border border-slate-200 shadow-sm p-8'}>
         <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-6">Comments</h3>
         <div className="flex items-center justify-center py-8">
           <i className="fa-solid fa-spinner fa-spin text-slate-400 text-2xl"></i>
@@ -254,7 +257,7 @@ const CommentsSection: React.FC<CommentsSectionProps> = ({
   }
 
   return (
-    <section className="bg-white rounded-3xl border border-slate-200 shadow-sm p-8">
+    <section className={bare ? 'min-w-0' : 'bg-white rounded-3xl border border-slate-200 shadow-sm p-8'}>
       <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-6">
         Comments {comments.length > 0 && `(${comments.length})`}
       </h3>

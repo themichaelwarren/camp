@@ -1,5 +1,9 @@
 
 import React, { useEffect, useRef, useState } from 'react';
+import PlayerBar from './PlayerBar';
+import PlayerDock from './PlayerDock';
+import SidebarPlayer from './SidebarPlayer';
+import { usePlayback } from './usePlayback';
 import { ViewState, Notification } from '../types';
 import NotificationPanel from './NotificationPanel';
 import { getTerm, getSeasonStyle } from '../utils';
@@ -9,6 +13,9 @@ import * as googleService from '../services/googleService';
 
 interface LayoutProps {
   children: React.ReactNode;
+  onToggleFeedback?: () => void;
+  feedbackPanel?: React.ReactNode;
+  feedbackOpen?: boolean;
   activeView: ViewState;
   onViewChange: (view: ViewState) => void;
   isSyncing?: boolean;
@@ -49,7 +56,7 @@ interface LayoutProps {
   onNotificationNavigate?: (view: ViewState, id: string) => void;
 }
 
-const Layout: React.FC<LayoutProps> = ({ children, activeView, onViewChange, isSyncing, isLoggedIn, hasInitialData, isPlayerLoading, userProfile, player, queue = [], onPlayNext, onPlayPrevious, playHistory = [], onRemoveFromQueue, onReorderQueue, onClearQueue, onNavigateToSong, onNavigateToCamper, onNavigateToAssignment, isJukeboxMode, onStopJukebox, onLogout, onStartJukebox, currentTrackLyricsDocUrl, currentTrackBocaCount, isCurrentTrackFavorited, onToggleFavorite, playlists, onAddToPlaylist, onCreatePlaylist, isPublicMode, onSignIn, themePreference, onThemeChange, notifications, unreadNotificationCount, onMarkNotificationRead, onMarkAllNotificationsRead, onNotificationNavigate }) => {
+const Layout: React.FC<LayoutProps> = ({ children, activeView, onViewChange, isSyncing, isLoggedIn, hasInitialData, isPlayerLoading, userProfile, player, queue = [], onPlayNext, onPlayPrevious, playHistory = [], onRemoveFromQueue, onReorderQueue, onClearQueue, onNavigateToSong, onNavigateToCamper, onNavigateToAssignment, isJukeboxMode, onStopJukebox, onLogout, onStartJukebox, currentTrackLyricsDocUrl, currentTrackBocaCount, isCurrentTrackFavorited, onToggleFavorite, playlists, onAddToPlaylist, onCreatePlaylist, isPublicMode, onSignIn, themePreference, onThemeChange, notifications, unreadNotificationCount, onMarkNotificationRead, onMarkAllNotificationsRead, onNotificationNavigate, onToggleFeedback, feedbackOpen, feedbackPanel }) => {
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
@@ -57,11 +64,42 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, onViewChange, isS
   const audioRef = useRef<HTMLAudioElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const userPausedRef = useRef(false);
-  const [nowPlayingToast, setNowPlayingToast] = useState<{ title: string; artist: string } | null>(null);
-  const nowPlayingToastRef = useRef<number | null>(null);
-  const nowPlayingDisplayRef = useRef<{ title: string; artist: string } | null>(null);
-  if (nowPlayingToast) nowPlayingDisplayRef.current = nowPlayingToast;
-  const hadPlayerRef = useRef(false);
+  const playback = usePlayback(audioRef, userPausedRef, player?.src);
+  // Wide screens can show the player as a panel on the right; everything else gets the bar
+  const [isWide, setIsWide] = useState(() => window.matchMedia('(min-width: 1024px)').matches);
+  // Room for the sidebar, the player panel AND the feedback panel beside the page.
+  const [isRoomy, setIsRoomy] = useState(() => window.matchMedia('(min-width: 1400px)').matches);
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1400px)');
+    const on = (e: MediaQueryListEvent) => setIsRoomy(e.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const on = (e: MediaQueryListEvent) => setIsWide(e.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
+  const [playerMode, setPlayerMode] = useState<'mini' | 'dock'>(() => {
+    try { return localStorage.getItem('camp-player-mode') === 'mini' ? 'mini' : 'dock'; } catch { return 'dock'; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem('camp-player-mode', playerMode); } catch {}
+  }, [playerMode]);
+  // Prev: go back a track if we're near the start and there is one; otherwise restart this song
+  const goPrevOrRestart = () => {
+    if (playHistory.length > 0 && playback.time <= 3) onPlayPrevious?.();
+    else playback.seek(0);
+  };
+  // Feedback sits at the far right and the player panel moves left beside it, so you can leave feedback on the
+  // player itself. On windows too narrow for both, the player steps aside into its sidebar card (still playing).
+  const feedbackColumn = !!feedbackOpen && isWide;
+  const playerSteppedAside = feedbackColumn && !isRoomy;
+  const showDock = !!player && isWide && playerMode === 'dock' && !playerSteppedAside;
+  // Minimised on wide screens: a card in the left sidebar. Narrow screens and phones get the bottom bar.
+  const showMini = !!player && isWide && (playerMode === 'mini' || playerSteppedAside);
+  const showBar = !!player && !isWide;
   const [isNotificationPanelOpen, setIsNotificationPanelOpen] = useState(false);
   const notificationPanelRef = useRef<HTMLDivElement>(null);
 
@@ -128,40 +166,22 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, onViewChange, isS
     setIsUserMenuOpen(false);
   };
 
-  // Auto-open overlay on first play; show toast for subsequent song changes
+  // Keyboard: Space play/pause, N next, P previous, M bar/panel (not while typing)
   useEffect(() => {
-    if (!player) {
-      hadPlayerRef.current = false;
-      return;
-    }
-
-    if (!hadPlayerRef.current) {
-      hadPlayerRef.current = true;
-      if (isJukeboxMode) {
-        // Jukebox start — show toast + mini player, don't open full overlay
-        setNowPlayingToast({ title: player.title, artist: player.artist });
-        if (nowPlayingToastRef.current) clearTimeout(nowPlayingToastRef.current);
-        nowPlayingToastRef.current = window.setTimeout(() => {
-          setNowPlayingToast(null);
-        }, 4000);
-      } else {
-        // Normal play — open the full overlay
-        setShowNowPlaying(true);
-      }
-      return;
-    }
-
-    // Song changed (queue advance, jukebox, play-all, etc.)
-    // If overlay is already open, it updates naturally — do nothing
-    if (showNowPlaying) return;
-
-    // Overlay is closed — show a non-intrusive toast
-    setNowPlayingToast({ title: player.title, artist: player.artist });
-    if (nowPlayingToastRef.current) clearTimeout(nowPlayingToastRef.current);
-    nowPlayingToastRef.current = window.setTimeout(() => {
-      setNowPlayingToast(null);
-    }, 4000);
-  }, [player?.title, player?.artist]);
+    if (!player) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || showNowPlaying) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      // Space on a focused button or link should press it, not toggle playback
+      if (e.key === ' ') { if (t && /^(BUTTON|A)$/.test(t.tagName)) return; e.preventDefault(); playback.toggle(); }
+      else if (e.key === 'n' || e.key === 'N') { if (queue.length > 0 || isJukeboxMode) onPlayNext?.(); }
+      else if (e.key === 'p' || e.key === 'P') { goPrevOrRestart(); }
+      else if ((e.key === 'm' || e.key === 'M') && isWide) setPlayerMode(m => (m === 'dock' ? 'mini' : 'dock'));
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [player, playback.toggle, queue.length, isJukeboxMode, playHistory.length, onPlayNext, onPlayPrevious, isWide, showNowPlaying]);
 
   useEffect(() => {
     if (player?.src && audioRef.current) {
@@ -291,11 +311,6 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, onViewChange, isS
   }, [queue.length, isJukeboxMode, onPlayNext]);
 
 
-  useEffect(() => {
-    return () => {
-      if (nowPlayingToastRef.current) clearTimeout(nowPlayingToastRef.current);
-    };
-  }, []);
 
   // Lock body scroll when mobile nav is open
   useEffect(() => {
@@ -370,9 +385,10 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, onViewChange, isS
                   {group.items.map((item) => (
                     <button
                       key={item.id}
+                      data-nav-group={group.label}
                       onClick={() => handleNavigate(item.id as ViewState)}
                       disabled={!isLoggedIn && !isPublicMode && item.id !== 'dashboard'}
-                      className={`flex items-center gap-2 px-3 py-2 rounded-xl transition-all text-sm ${
+                      className={`flex items-center gap-2 px-3 py-1.5 rounded-lg transition-all text-sm ${
                         activeView === item.id
                           ? 'bg-indigo-700 text-white shadow-lg'
                           : 'text-indigo-100 hover:bg-indigo-800'
@@ -398,7 +414,7 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, onViewChange, isS
                     <button
                       key={item.id}
                       onClick={() => handleNavigate(item.id as ViewState)}
-                      className={`flex items-center gap-2 px-3 py-2 rounded-xl transition-all text-sm ${
+                      className={`flex items-center gap-2 px-3 py-1.5 rounded-lg transition-all text-sm ${
                         activeView === item.id
                           ? 'bg-indigo-700 text-white shadow-lg'
                           : 'text-indigo-100 hover:bg-indigo-800'
@@ -427,10 +443,11 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, onViewChange, isS
                 {group.items.map((item) => (
                   <button
                     key={item.id}
+                    data-nav-group={group.label}
                     onClick={() => handleNavigate(item.id as ViewState)}
                     disabled={!isLoggedIn && !isPublicMode && item.id !== 'dashboard'}
                     title={collapsed ? item.label : undefined}
-                    className={`w-full flex items-center ${collapsed ? 'justify-center px-0' : 'gap-3 px-4'} py-2.5 rounded-xl transition-all ${
+                    className={`w-full flex items-center ${collapsed ? 'justify-center px-0' : 'gap-2.5 px-3'} py-1.5 rounded-lg transition-all ${
                       activeView === item.id
                         ? 'bg-indigo-700 text-white shadow-lg'
                         : 'text-indigo-100 hover:bg-indigo-800'
@@ -449,123 +466,43 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, onViewChange, isS
 
       {/* Bottom panel */}
       <div className={`${collapsed ? 'p-2' : 'p-4'} bg-indigo-950/50 mt-auto ${collapsed ? 'space-y-3 flex flex-col items-center' : isMobile ? 'space-y-3' : 'space-y-4'}`}>
-        {!isMobile && (
-          /* Desktop: now-playing / radio in bottom panel */
-          player ? (
-            collapsed ? (
-              <button
-                onClick={() => { setShowNowPlaying(true); setIsMobileNavOpen(false); }}
-                className="w-10 h-10 rounded-lg flex-shrink-0 transition-opacity relative group/mini-collapsed overflow-hidden ring-1 ring-indigo-700/50"
-                title={`${player.title} — ${player.artist}`}
-              >
-                <ArtworkImage
-                  fileId={player.artworkFileId}
-                  fallbackUrl={player.artworkUrl}
-                  alt={`${player.title} artwork`}
-                  className="w-full h-full object-cover"
-                  containerClassName="w-full h-full flex items-center justify-center bg-indigo-100"
-                  fallback={<i className="fa-solid fa-compact-disc text-sm text-indigo-400"></i>}
-                />
-                <div className="absolute inset-0 bg-indigo-950 flex items-center justify-center opacity-0 group-hover/mini-collapsed:opacity-100 transition-opacity rounded-lg">
-                  <i className="fa-solid fa-chevron-up text-indigo-200 text-sm"></i>
-                </div>
-              </button>
-            ) : (
-              <div className={`rounded-xl p-3 cursor-pointer transition-colors group/mini ${isJukeboxMode ? 'bg-indigo-950/70 border border-amber-500/40 shadow-[0_0_12px_rgba(245,158,11,0.15)]' : 'bg-indigo-950/70 border border-indigo-800 hover:border-indigo-600'}`} onClick={() => { setShowNowPlaying(true); setIsMobileNavOpen(false); }}>
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-lg text-indigo-600 flex items-center justify-center overflow-hidden flex-shrink-0 relative">
-                    <ArtworkImage
-                      fileId={player.artworkFileId}
-                      fallbackUrl={player.artworkUrl}
-                      alt={`${player.title} artwork`}
-                      className="w-full h-full object-cover"
-                      containerClassName="w-full h-full flex items-center justify-center bg-indigo-100"
-                      fallback={<i className="fa-solid fa-compact-disc text-sm"></i>}
-                    />
-                    <div className="absolute inset-0 bg-indigo-950 flex items-center justify-center opacity-0 group-hover/mini:opacity-100 transition-opacity">
-                      <i className="fa-solid fa-chevron-up text-indigo-200 text-sm"></i>
-                    </div>
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <button
-                      onClick={(e) => { e.stopPropagation(); if (player.submissionId) { onNavigateToSong?.(player.submissionId); setIsMobileNavOpen(false); } }}
-                      className="text-sm font-semibold text-white truncate block max-w-full text-left hover:text-indigo-300 hover:underline transition-colors"
-                    >
-                      {player.title}
-                    </button>
-                    <p className="text-[10px] text-indigo-300 uppercase tracking-widest font-bold truncate">{player.artist}</p>
-                  </div>
-                  <div className="flex items-center gap-1 flex-shrink-0">
-                  {!!currentTrackBocaCount && currentTrackBocaCount > 0 && (
-                    <i className="fa-solid fa-star text-amber-400 text-[10px]"></i>
-                  )}
-                    {isPlayerLoading ? (
-                      <div className="w-8 h-8 rounded-full bg-white/10 text-white flex items-center justify-center">
-                        <i className="fa-solid fa-spinner fa-spin text-xs"></i>
-                      </div>
-                    ) : (
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          if (!audioRef.current) return;
-                          if (audioRef.current.paused) {
-                            userPausedRef.current = false;
-                            audioRef.current.play().catch(() => undefined);
-                            setIsPlaying(true);
-                          } else {
-                            userPausedRef.current = true;
-                            audioRef.current.pause();
-                            setIsPlaying(false);
-                          }
-                        }}
-                        className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/30 hover:scale-110 text-white flex items-center justify-center transition-all"
-                        aria-label={isPlaying ? 'Pause' : 'Play'}
-                      >
-                        <i className={`fa-solid ${isPlaying ? 'fa-pause' : 'fa-play'} text-xs`}></i>
-                      </button>
-                    )}
-                    {queue.length > 0 && (
-                      <button
-                        onClick={(e) => { e.stopPropagation(); onPlayNext?.(); }}
-                        className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/30 hover:scale-110 text-white flex items-center justify-center transition-all"
-                        aria-label="Next track"
-                      >
-                        <i className="fa-solid fa-forward-step text-xs"></i>
-                      </button>
-                    )}
-                  </div>
-                </div>
-                {(queue.length > 0 || isJukeboxMode) && (
-                  <p className="text-[10px] text-indigo-400 mt-2 pl-1 flex items-center gap-1.5">
-                    {isJukeboxMode && <i className="fa-solid fa-radio text-amber-400 text-[9px]"></i>}
-                    {queue.length > 0 ? `${queue.length} song${queue.length !== 1 ? 's' : ''} in queue` : 'Camp Radio'}
-                  </p>
-                )}
-              </div>
-            )
-          ) : (isLoggedIn || isPublicMode) && onStartJukebox && (
-            collapsed ? (
-              <button
-                onClick={onStartJukebox}
-                className="w-10 h-10 rounded-lg bg-gradient-to-br from-amber-400 to-amber-600 hover:from-amber-500 hover:to-amber-700 text-white flex items-center justify-center transition-all shadow-lg shadow-amber-500/20"
-                title="Start Jukebox"
-              >
-                <i className="fa-solid fa-radio text-sm"></i>
-              </button>
-            ) : (
-              <button
-                onClick={onStartJukebox}
-                className="w-full flex items-center gap-3 bg-gradient-to-r from-amber-500/20 to-orange-500/20 border border-amber-500/30 rounded-xl p-3 hover:from-amber-500/30 hover:to-orange-500/30 transition-all group"
-              >
-                <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-amber-400 to-amber-600 text-white flex items-center justify-center flex-shrink-0 shadow-lg shadow-amber-500/20 group-hover:scale-105 transition-transform">
-                  <i className="fa-solid fa-radio text-sm"></i>
-                </div>
-                <div className="text-left">
-                  <p className="text-sm font-semibold text-white">Camp Radio</p>
-                  <p className="text-[10px] text-indigo-300 uppercase tracking-widest font-bold">Shuffle all songs</p>
-                </div>
-              </button>
-            )
+        {!isMobile && showMini && player && (
+          <SidebarPlayer
+            player={player}
+            playback={playback}
+            isLoading={isPlayerLoading}
+            canNext={queue.length > 0 || isJukeboxMode}
+            isJukeboxMode={isJukeboxMode}
+            collapsed={collapsed}
+            onPrev={goPrevOrRestart}
+            onNext={() => onPlayNext?.()}
+            onExpand={() => { setPlayerMode('dock'); if (playerSteppedAside) onToggleFeedback?.(); }}
+            onFullScreen={() => setShowNowPlaying(true)}
+          />
+        )}
+        {!isMobile && (isLoggedIn || isPublicMode) && onStartJukebox && (
+          collapsed ? (
+            <button
+              onClick={isJukeboxMode ? onStopJukebox : onStartJukebox}
+              title={isJukeboxMode ? 'Stop Camp Radio' : 'Start Camp Radio'}
+              aria-label={isJukeboxMode ? 'Stop Camp Radio' : 'Start Camp Radio'}
+              className="w-9 h-9 rounded-lg flex items-center justify-center hover:brightness-95 transition relative bg-amber-400 text-amber-950"
+            >
+              <i className="fa-solid fa-radio text-sm"></i>
+              {isJukeboxMode && <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>}
+            </button>
+          ) : (
+            <button
+              onClick={isJukeboxMode ? onStopJukebox : onStartJukebox}
+              className="w-full flex items-center gap-2.5 rounded-lg px-3 py-2 hover:brightness-95 transition text-left bg-amber-400 text-amber-950"
+            >
+              <i className="fa-solid fa-radio text-sm"></i>
+              <span className="min-w-0">
+                <span className="block text-sm font-bold leading-tight">Camp Radio</span>
+                <span className="block text-[10px] font-bold uppercase tracking-widest opacity-70 leading-tight">{isJukeboxMode ? 'On air · tap to stop' : 'Shuffle all songs'}</span>
+              </span>
+              {isJukeboxMode && <span className="ml-auto w-2 h-2 rounded-full bg-red-500 animate-pulse shrink-0"></span>}
+            </button>
           )
         )}
         {isLoggedIn ? (
@@ -867,7 +804,7 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, onViewChange, isS
 
   return (
     <div className="flex min-h-screen bg-slate-50">
-      <aside className={`camp-sidebar ${isSidebarCollapsed ? 'w-[72px]' : 'w-64'} bg-indigo-900 text-white flex-col hidden md:flex shrink-0 h-screen sticky top-0 z-20 transition-[width] duration-200`}>
+      <aside className={`camp-sidebar ${isSidebarCollapsed ? 'w-[68px]' : 'w-56'} bg-indigo-900 text-white flex-col hidden md:flex shrink-0 h-screen sticky top-0 z-20 transition-[width] duration-200`}>
         {renderSidebarContent(isSidebarCollapsed)}
       </aside>
 
@@ -885,7 +822,7 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, onViewChange, isS
       )}
 
       <main className="flex-1 flex flex-col min-w-0">
-        <header className="h-12 bg-white border-b border-slate-200 flex items-center justify-between px-4 md:px-6 sticky top-0 z-30">
+        <header className="h-11 bg-white border-b border-slate-200 flex items-center justify-between px-4 md:px-6 sticky top-0 z-30">
           <div className="flex items-center gap-4 flex-1 min-w-0">
              <button
                className="md:hidden text-indigo-900 text-xl flex-shrink-0"
@@ -894,34 +831,32 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, onViewChange, isS
              >
                <i className="fa-solid fa-bars"></i>
              </button>
-             <div className="relative overflow-hidden h-7 flex-1 min-w-0">
-               <h2 className={`text-lg font-semibold text-slate-800 capitalize flex items-center gap-2 transition-all duration-300 ease-out ${
-                 nowPlayingToast ? '-translate-y-full opacity-0' : 'translate-y-0 opacity-100'
-               }`}>
-                 {(() => {
-                   const icons: Record<string, string> = { dashboard: 'fa-campground', inbox: 'fa-inbox', submissions: 'fa-music', favorites: 'fa-heart', bocas: 'fa-star', assignments: 'fa-tasks', prompts: 'fa-lightbulb', events: 'fa-calendar-days', semesters: 'fa-book-open', campers: 'fa-users', settings: 'fa-gear', changelog: 'fa-sparkles', about: 'fa-campground', feedback: 'fa-comment' };
-                   const icon = icons[activeView];
-                   const labels: Record<string, string> = { dashboard: 'Home', prompts: 'Prompts', assignments: 'Assignments', submissions: 'Songs', events: 'Events', campers: 'Campers', inbox: 'Inbox', bocas: 'BOCAs', semesters: 'Semesters', settings: 'Settings', changelog: "What's New", about: 'About Camp', feedback: 'Feedback' };
-                   return <>
-                     {icon && <i className={`fa-solid ${icon} text-slate-400 text-sm`}></i>}
-                     {labels[activeView] || activeView.split('-').join(' ')}
-                   </>;
-                 })()}
-               </h2>
-               <button
-                 onClick={() => { setNowPlayingToast(null); setShowNowPlaying(true); }}
-                 className={`absolute inset-0 flex items-center gap-2 min-w-0 transition-all duration-300 ease-out ${
-                   nowPlayingToast ? 'translate-y-0 opacity-100' : 'translate-y-full opacity-0'
-                 }`}
-               >
-                 <i className="fa-solid fa-music text-indigo-500 text-sm flex-shrink-0 animate-pulse"></i>
-                 <span className="text-sm font-semibold text-slate-800 truncate">{nowPlayingDisplayRef.current?.title}</span>
-                 <span className="text-sm text-slate-400 flex-shrink-0">&mdash;</span>
-                 <span className="text-sm text-slate-500 truncate">{nowPlayingDisplayRef.current?.artist}</span>
-               </button>
-             </div>
+             <h2 className="text-base font-semibold text-slate-800 capitalize flex items-center gap-2 min-w-0 truncate">
+               {(() => {
+                 const icons: Record<string, string> = { dashboard: 'fa-campground', inbox: 'fa-inbox', submissions: 'fa-music', favorites: 'fa-heart', bocas: 'fa-star', assignments: 'fa-tasks', prompts: 'fa-lightbulb', events: 'fa-calendar-days', semesters: 'fa-book-open', campers: 'fa-users', settings: 'fa-gear', changelog: 'fa-sparkles', about: 'fa-campground', feedback: 'fa-comment' };
+                 const icon = icons[activeView];
+                 const labels: Record<string, string> = { dashboard: 'Home', prompts: 'Prompts', assignments: 'Assignments', submissions: 'Songs', events: 'Events', campers: 'Campers', inbox: 'Inbox', bocas: 'BOCAs', semesters: 'Semesters', settings: 'Settings', changelog: "What's New", about: 'About Camp', feedback: 'Feedback' };
+                 return <>
+                   {icon && <i className={`fa-solid ${icon} text-slate-400 text-sm`}></i>}
+                   {labels[activeView] || activeView.split('-').join(' ')}
+                 </>;
+               })()}
+             </h2>
           </div>
           <div className="flex items-center gap-2">
+
+            {isLoggedIn && !isPublicMode && onToggleFeedback && (
+              <button
+                onClick={onToggleFeedback}
+                aria-pressed={!!feedbackOpen}
+                title="Send feedback about this screen"
+                aria-label="Feedback"
+                className={`h-9 px-3 rounded-full border text-sm font-semibold flex items-center gap-2 transition-colors ${feedbackOpen ? 'bg-indigo-600 border-indigo-600 text-white' : 'border-slate-200 text-slate-500 hover:text-slate-700 hover:bg-slate-50'}`}
+              >
+                <i className="fa-regular fa-comment-dots"></i>
+                <span className="hidden sm:inline">Feedback</span>
+              </button>
+            )}
             {isLoggedIn && !isPublicMode && (
               <div className="relative" ref={notificationPanelRef}>
                 <button
@@ -960,15 +895,6 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, onViewChange, isS
                 <i className="fa-solid fa-radio"></i>
               </button>
             )}
-            {player && (
-              <button
-                className="md:hidden text-indigo-900 text-lg w-9 h-9 rounded-full border border-slate-200 flex items-center justify-center"
-                onClick={() => setShowNowPlaying(true)}
-                aria-label="Open player"
-              >
-                <i className={`fa-solid ${isPlaying ? 'fa-music' : 'fa-play'}`}></i>
-              </button>
-            )}
           </div>
         </header>
 
@@ -1002,7 +928,7 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, onViewChange, isS
           />
         )}
 
-        <div className="p-5 md:p-6 overflow-auto flex-1">
+        <div className="p-4 md:p-5 overflow-auto flex-1">
           {isLoggedIn && !hasInitialData ? (
             <div className="flex flex-col items-center justify-center h-full gap-4 text-slate-400">
               <i className="fa-solid fa-arrows-rotate animate-spin text-3xl text-indigo-400"></i>
@@ -1022,9 +948,60 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, onViewChange, isS
             <a href="/terms" className="hover:text-slate-600">Terms</a>
           </span>
         </footer>
+
+        {showBar && player && (
+          <PlayerBar
+            player={player}
+            playback={playback}
+            isLoading={isPlayerLoading}
+            queueCount={queue.length}
+            hasHistory={playHistory.length > 0}
+            canNext={queue.length > 0 || isJukeboxMode}
+            isJukeboxMode={isJukeboxMode}
+            canDock={isWide}
+            onPrev={goPrevOrRestart}
+            onNext={() => onPlayNext?.()}
+            onDock={() => setPlayerMode('dock')}
+            onFullScreen={() => setShowNowPlaying(true)}
+            onNavigateToSong={(id) => onNavigateToSong?.(id)}
+          />
+        )}
       </main>
 
+      {showDock && player && (
+        <PlayerDock
+          player={player}
+          playback={playback}
+          isLoading={isPlayerLoading}
+          queue={queue}
+          hasHistory={playHistory.length > 0}
+          canNext={queue.length > 0 || isJukeboxMode}
+          isJukeboxMode={isJukeboxMode}
+          lyricsDocUrl={currentTrackLyricsDocUrl}
+          bocaCount={currentTrackBocaCount}
+          isFavorited={isCurrentTrackFavorited}
+          playlists={playlists}
+          onPrev={goPrevOrRestart}
+          onNext={() => onPlayNext?.()}
+          onMinimize={() => setPlayerMode('mini')}
+          onFullScreen={() => setShowNowPlaying(true)}
+          onStartJukebox={onStartJukebox}
+          onStopJukebox={onStopJukebox}
+          onToggleFavorite={onToggleFavorite}
+          onAddToPlaylist={onAddToPlaylist}
+          onCreatePlaylist={onCreatePlaylist}
+          onRemoveFromQueue={(i) => onRemoveFromQueue?.(i)}
+          onReorderQueue={(from, to) => onReorderQueue?.(from, to)}
+          onClearQueue={() => onClearQueue?.()}
+          onNavigateToSong={(id) => onNavigateToSong?.(id)}
+          onNavigateToCamper={(id) => onNavigateToCamper?.(id)}
+          onNavigateToAssignment={(id) => onNavigateToAssignment?.(id)}
+        />
+      )}
 
+
+
+      {feedbackPanel}
 
       {player && (
         <audio
