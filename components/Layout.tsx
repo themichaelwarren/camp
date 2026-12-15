@@ -19,6 +19,8 @@ interface LayoutProps {
   onToggleFeedback?: () => void;
   onOpenSearch?: () => void;
   onOpenHelp?: () => void;
+  onOpenStatus?: () => void;
+  currentStatus?: string;
   feedbackPanel?: React.ReactNode;
   feedbackOpen?: boolean;
   activeView: ViewState;
@@ -61,7 +63,7 @@ interface LayoutProps {
   onNotificationNavigate?: (view: ViewState, id: string) => void;
 }
 
-const Layout: React.FC<LayoutProps> = ({ children, activeView, onViewChange, isSyncing, isLoggedIn, hasInitialData, isPlayerLoading, userProfile, player, queue = [], onPlayNext, onPlayPrevious, playHistory = [], onRemoveFromQueue, onReorderQueue, onClearQueue, onNavigateToSong, onNavigateToCamper, onNavigateToAssignment, isJukeboxMode, onStopJukebox, onLogout, onStartJukebox, currentTrackLyricsDocUrl, currentTrackBocaCount, isCurrentTrackFavorited, onToggleFavorite, playlists, onAddToPlaylist, onCreatePlaylist, isPublicMode, onSignIn, themePreference, onThemeChange, notifications, unreadNotificationCount, onMarkNotificationRead, onMarkAllNotificationsRead, onNotificationNavigate, onToggleFeedback, onOpenSearch, onOpenHelp, feedbackOpen, feedbackPanel }) => {
+const Layout: React.FC<LayoutProps> = ({ children, activeView, onViewChange, isSyncing, isLoggedIn, hasInitialData, isPlayerLoading, userProfile, player, queue = [], onPlayNext, onPlayPrevious, playHistory = [], onRemoveFromQueue, onReorderQueue, onClearQueue, onNavigateToSong, onNavigateToCamper, onNavigateToAssignment, isJukeboxMode, onStopJukebox, onLogout, onStartJukebox, currentTrackLyricsDocUrl, currentTrackBocaCount, isCurrentTrackFavorited, onToggleFavorite, playlists, onAddToPlaylist, onCreatePlaylist, isPublicMode, onSignIn, themePreference, onThemeChange, notifications, unreadNotificationCount, onMarkNotificationRead, onMarkAllNotificationsRead, onNotificationNavigate, onToggleFeedback, onOpenSearch, onOpenHelp, onOpenStatus, currentStatus, feedbackOpen, feedbackPanel }) => {
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
@@ -776,6 +778,18 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, onViewChange, isS
                     <i className="fa-solid fa-bolt"></i>
                     What's New
                   </button>
+                  {onOpenStatus && (
+                    <button
+                      onClick={() => { setIsUserMenuOpen(false); onOpenStatus(); }}
+                      className="w-full px-4 py-3 text-left text-sm font-semibold text-indigo-100 hover:bg-indigo-900/60 flex items-center gap-3"
+                    >
+                      <i className="fa-regular fa-face-smile"></i>
+                      <span className="min-w-0">
+                        <span className="block">Update status</span>
+                        {currentStatus && <span className="block text-[11px] font-normal text-indigo-300 truncate max-w-[10rem]">{currentStatus}</span>}
+                      </span>
+                    </button>
+                  )}
                   {onOpenHelp && (
                     <button
                       onClick={() => { setIsUserMenuOpen(false); onOpenHelp(); }}

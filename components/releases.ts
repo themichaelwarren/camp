@@ -16,6 +16,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    id: '2026-12-15-d',
+    date: '2026-12-15',
+    title: 'Update your status from anywhere',
+    notes: [
+      'Tell camp what you are up to without opening your camper page: choose Update status in the menu at the bottom of the sidebar, or press / (or Cmd+K) and pick Update my status. You can reuse an old status or clear it.',
+    ],
+  },
+  {
     id: '2026-12-15-c',
     date: '2026-12-15',
     title: 'Semesters now follow the seasons',
