@@ -13,6 +13,8 @@ interface LegalPageProps {
  * Privacy policy and terms, readable signed out. Google's OAuth consent screen links
  * to /privacy and /terms, so these must keep describing the sign-in scopes accurately
  * (googleService.ts SCOPES: openid email profile drive.file). Update them if those change.
+ * scripts/prerender-legal.mjs renders this component into dist/privacy.html and dist/terms.html at
+ * build time, so the text is in the page for crawlers; keep it free of browser-only code.
  */
 const LegalPage: React.FC<LegalPageProps> = ({ page, onBack }) => (
   <div className="min-h-screen bg-slate-50 px-4 py-10 sm:py-16">
