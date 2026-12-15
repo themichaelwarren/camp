@@ -53,7 +53,7 @@ Do a quick check on the live site:
 1. Signed out, `/songs` lists public songs, and a song link pasted into a chat app shows its title and artwork.
 2. Sign in. The dashboard loads, and saving something small (a comment) shows up for another camper within a few seconds.
 3. Play a song. If upload code changed, add a song from Drive and from your computer.
-4. `/privacy` and `/terms` load (Google's consent screen links to them).
+4. `/privacy` and `/terms` load (Google's consent screen links to them), and `curl https://camp.themichaelwarren.com/privacy` shows the policy text. The build writes those pages as static HTML (`scripts/prerender-legal.mjs`) so reviewers and crawlers without JavaScript can read them.
 
 ## If the site shows no data
 
