@@ -56,6 +56,8 @@ export const onRequestPost: CampFunction = async ({ request, env }) => {
     headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       from: 'Camp <camp@themichaelwarren.com>',
+      // A reply reaches whoever sent the invite (their address is verified from their sign-in)
+      reply_to: caller.email,
       to: [body.email],
       subject: isVisitor ? `You've got a Visitor Pass for Camp` : `You're invited to join Camp`,
       html,

@@ -2,7 +2,7 @@ import React from 'react';
 
 // Camp's own sending address (functions/api/send-invite.ts); replies reach the organizer
 const CONTACT_EMAIL = 'camp@themichaelwarren.com';
-const UPDATED = '2026-12-06';
+const UPDATED = '2026-12-15';
 
 interface LegalPageProps {
   page: 'privacy' | 'terms';
@@ -98,7 +98,10 @@ const Privacy: React.FC = () => (
     <ul>
       <li><strong>Google</strong>: sign-in, Sheets, Drive and Docs.</li>
       <li><strong>Cloudflare</strong>: hosting the site and its server.</li>
-      <li><strong>Resend</strong>: sending invitation emails (the invitee's name and email address).</li>
+      <li>
+        <strong>Resend</strong>: sending invitation emails (the invitee's name and email address). The invitation's reply-to
+        address is the camper who sent it, so replies reach them.
+      </li>
       <li>
         <strong>GitHub</strong>: the Feedback page files reports as issues in Camp's public code repository, with your name
         on them, so anyone can read them.
