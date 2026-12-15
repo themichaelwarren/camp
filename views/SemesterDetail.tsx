@@ -1,7 +1,7 @@
 
 import React, { useState, useMemo } from 'react';
 import { Assignment, Submission, Prompt, PlayableTrack, Boca, ViewState, Collaboration, CamperProfile } from '../types';
-import { getPromptStatus, getPromptStatusStyle, getTerm, getSeasonStyle, DateFormat, formatDate, getDisplayArtist, trackFromSubmission, getGridStyle } from '../utils';
+import { getPromptStatus, getPromptStatusStyle, getTerm, getSeasonStyle, isEnrolledInTerm, DateFormat, formatDate, getDisplayArtist, trackFromSubmission, getGridStyle } from '../utils';
 import ArtworkImage from '../components/ArtworkImage';
 import PlaylistPickerButton from '../components/PlaylistPickerButton';
 
@@ -49,7 +49,7 @@ const SemesterDetail: React.FC<SemesterDetailProps> = ({ semester, assignments, 
     [assignments]
   );
 
-  // Campers who participated this semester (submitted at least one song)
+  // Campers in this semester: everyone enrolled by then, plus anyone who submitted a song in it
   const semesterCampers = useMemo((): CamperProfile[] => {
     const matched: CamperProfile[] = [];
     const seen = new Set<string>();
@@ -80,8 +80,14 @@ const SemesterDetail: React.FC<SemesterDetailProps> = ({ semester, assignments, 
         seen.add(name.trim());
       }
     });
+    campers.forEach(c => {
+      if (!isEnrolledInTerm(c.intakeSemester, semester)) return;
+      if ([c.email, c.id, c.name].some(k => k && seen.has(String(k).trim()))) return;
+      matched.push(c);
+      [c.email, c.id, c.name].forEach(k => { if (k) seen.add(String(k).trim()); });
+    });
     return matched;
-  }, [submissions, campers]);
+  }, [submissions, campers, semester]);
 
   const getSubmissionDate = (sub: Submission): string => {
     return sub.versions?.length ? sub.versions[0].timestamp : sub.updatedAt;

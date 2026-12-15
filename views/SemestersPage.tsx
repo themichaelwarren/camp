@@ -1,19 +1,20 @@
 
 import React from 'react';
-import { Assignment, Submission, Prompt } from '../types';
-import { getTerm, getSeasonStyle } from '../utils';
+import { Assignment, Submission, Prompt, CamperProfile } from '../types';
+import { getTerm, getSeasonStyle, isEnrolledInTerm } from '../utils';
 
 interface SemestersPageProps {
   semesters: string[];
   assignments: Assignment[];
   submissions: Submission[];
   prompts: Prompt[];
+  campers: CamperProfile[];
   onViewDetail: (semester: string) => void;
   viewMode: 'cards' | 'list';
   onViewModeChange: (value: 'cards' | 'list') => void;
 }
 
-const SemestersPage: React.FC<SemestersPageProps> = ({ semesters, assignments, submissions, prompts, onViewDetail, viewMode, onViewModeChange }) => {
+const SemestersPage: React.FC<SemestersPageProps> = ({ semesters, assignments, submissions, prompts, campers, onViewDetail, viewMode, onViewModeChange }) => {
   const currentSemester = getTerm(new Date().toISOString());
 
   const getSubmissionDate = (sub: Submission): string => {
@@ -28,7 +29,13 @@ const SemestersPage: React.FC<SemestersPageProps> = ({ semesters, assignments, s
       if (a.promptIds) a.promptIds.forEach(id => promptIds.add(id));
       if (a.promptId) promptIds.add(a.promptId);
     });
+    // Everyone enrolled by this semester, plus anyone who uploaded a song in it (counted once)
     const camperIds = new Set<string>(semSubmissions.map(s => s.camperId || s.camperName));
+    campers.forEach(c => {
+      if (!isEnrolledInTerm(c.intakeSemester, semester)) return;
+      const already = [c.email, c.id, c.name].some(k => k && camperIds.has(String(k)));
+      if (!already) camperIds.add(c.email || c.id || c.name);
+    });
     return {
       assignments: semAssignments.length,
       songs: semSubmissions.length,

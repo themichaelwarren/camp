@@ -16,6 +16,16 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    id: '2026-12-15-c',
+    date: '2026-12-15',
+    title: 'Semesters now follow the seasons',
+    notes: [
+      'Winter is December to February, Spring is March to May, Summer is June to August, and Fall is September to November. December now counts toward the coming winter, so this December is part of Winter 2027.',
+      'Assignments and songs moved to the semester that matches their dates, so a few have a new home on the Semesters page.',
+      'A semester now counts everyone who has joined by then, not only people who uploaded a song that term.',
+    ],
+  },
+  {
     id: '2026-12-15-b',
     date: '2026-12-15',
     title: 'Search and keyboard shortcuts',

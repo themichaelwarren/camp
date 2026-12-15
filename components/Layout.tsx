@@ -871,16 +871,16 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, onViewChange, isS
              >
                <i className="fa-solid fa-bars"></i>
              </button>
-             <button onClick={() => handleNavigate('dashboard')} title="Camp home" aria-label="Camp home" className="flex items-center gap-2 shrink-0 text-left hover:opacity-80 transition-opacity pl-3 md:w-[10.5rem] min-w-0 whitespace-nowrap">
-               <span aria-hidden="true" className="text-2xl leading-none">⛺️</span>
-               <span className="hidden sm:block text-lg font-bold leading-none text-slate-800">Camp</span>
+             <button onClick={() => handleNavigate('dashboard')} title="Camp home" aria-label="Camp home" className="flex items-center gap-1.5 shrink-0 text-left hover:opacity-80 transition-opacity pl-2.5 md:min-w-[10.5rem] pr-3 min-w-0 whitespace-nowrap">
+               <span aria-hidden="true" className="text-xl leading-none">⛺️</span>
+               <span className="hidden sm:block text-base font-bold leading-none text-slate-800">Camp</span>
                {(() => { const t = getTerm(new Date().toISOString()); const st = getSeasonStyle(t); return (
-                 <span title={`${t} semester`} className={`hidden md:inline-flex camp-chip camp-tone-${st.tone} items-center gap-1 rounded-full px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider whitespace-nowrap`}>
-                   <i className={`fa-solid ${st.icon} text-[8px]`}></i>{t}
+                 <span title={`${t} semester`} className={`hidden md:inline-flex camp-chip camp-tone-${st.tone} items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-normal whitespace-nowrap`}>
+                   <i className={`fa-solid ${st.icon} text-[7px]`}></i>{t}
                  </span>
                ); })()}
              </button>
-             <h2 className="md:pl-5 text-base font-semibold text-slate-800 capitalize flex items-center gap-2 min-w-0 truncate">
+             <h2 className="text-base font-semibold text-slate-800 capitalize flex items-center gap-2 min-w-0 truncate">
                {(() => {
                  const labels: Record<string, string> = { dashboard: 'Home', prompts: 'Prompts', assignments: 'Assignments', submissions: 'Songs', events: 'Events', campers: 'Campers', inbox: 'Inbox', bocas: 'BOCAs', semesters: 'Semesters', settings: 'Settings', changelog: "What's New", about: 'About Camp', feedback: 'Feedback' };
                  return <>
