@@ -551,3 +551,141 @@ html { font-size: 15px; }
   .camp-marquee.is-moving { mask-image: none; -webkit-mask-image: none; }
   .camp-marquee.is-moving .camp-marquee-inner { animation: none; padding: 0; }
 }
+
+/* ---------- Phone player sheet ----------
+   Ported from the docs player's full-screen sheet (.full-player): a dvh-high panel, safe-area padding,
+   a cover sized to the screen, one scrolling body on phones, and two columns that scroll on their own
+   when the screen is wide and short (a phone on its side). Every control is at least 44px. */
+.camp-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(36rem 24rem at 100% -8%, color-mix(in srgb, var(--pop) 26%, transparent), transparent 70%),
+    radial-gradient(30rem 22rem at -10% 108%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%);
+  color: var(--text);
+  animation: camp-sheet-in 0.28s ease-out;
+  overscroll-behavior: contain;
+}
+@keyframes camp-sheet-in { from { transform: translateY(100%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .camp-sheet { animation: none; } }
+
+.camp-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.35rem 0.6rem;
+  padding-top: max(0.35rem, env(safe-area-inset-top));
+  padding-left: max(0.6rem, env(safe-area-inset-left));
+  padding-right: max(0.6rem, env(safe-area-inset-right));
+  flex: none;
+  touch-action: none; /* a pull down on the header closes the sheet */
+}
+.camp-sheet-label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--font-mono, "Space Mono", monospace);
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.camp-sheet-btn {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 999px;
+  color: var(--muted);
+  -webkit-tap-highlight-color: transparent;
+}
+.camp-sheet-btn:active { background: var(--surface-hover); }
+.camp-sheet-btn.is-on { color: var(--accent); }
+
+.camp-sheet-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 1rem;
+  padding: 0.25rem 1.25rem calc(1.5rem + env(safe-area-inset-bottom));
+  padding-left: max(1.25rem, env(safe-area-inset-left));
+  padding-right: max(1.25rem, env(safe-area-inset-right));
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+.camp-sheet-now { flex: none; display: flex; flex-direction: column; align-items: center; gap: 0.7rem; min-width: 0; }
+.camp-sheet-art {
+  width: min(62vw, 34dvh);
+  aspect-ratio: 1;
+  padding: 0.5rem;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  box-shadow: 0 18px 40px -14px rgb(0 0 0 / 0.35);
+  transform: rotate(-1deg);
+}
+.camp-sheet-meta { width: 100%; text-align: center; min-width: 0; }
+.camp-sheet-title { display: block; max-width: 100%; margin: 0 auto; font-size: 1.2rem; font-weight: 700; line-height: 1.2; }
+.camp-sheet-sub { margin-top: 0.15rem; font-size: 0.85rem; color: var(--muted); display: flex; align-items: center; justify-content: center; gap: 0.4rem; min-width: 0; }
+.camp-sheet-seek { width: 100%; }
+.camp-sheet-seek .camp-range { display: block; width: 100%; height: 6px; margin: 0.65rem 0; }
+.camp-sheet-seek .camp-range::-webkit-slider-thumb { width: 22px; height: 22px; }
+.camp-sheet-seek .camp-range::-moz-range-thumb { width: 18px; height: 18px; }
+.camp-sheet-times { display: flex; justify-content: space-between; font-size: 0.7rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.camp-sheet-transport { display: flex; align-items: center; justify-content: center; gap: 1.5rem; }
+/* never let flexbox squash a round button into an oval */
+.camp-sheet-transport > button { flex: none; }
+.camp-sheet-play { width: 4rem; height: 4rem; border-radius: 999px; background: var(--accent); color: #fff; display: inline-grid; place-items: center; box-shadow: 0 8px 18px -6px color-mix(in srgb, var(--accent) 60%, transparent); }
+.camp-sheet-play:active { transform: scale(0.96); }
+.camp-sheet-play:disabled, .camp-sheet-btn:disabled { opacity: 0.4; }
+.camp-sheet-actions { display: flex; align-items: center; justify-content: center; gap: 0.25rem; }
+.camp-sheet-volume { width: 100%; display: flex; align-items: center; gap: 0.6rem; }
+/* phones use the hardware buttons, and iOS ignores a page's volume: no slider */
+@media (hover: none) and (pointer: coarse) { .camp-sheet-volume { display: none; } }
+
+.camp-sheet-side { flex: none; min-width: 0; display: flex; flex-direction: column; }
+.camp-sheet-tabs { display: flex; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; flex: none; background: var(--surface); }
+.camp-sheet-tabs button { flex: 1; min-height: 2.75rem; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.camp-sheet-tabs button.is-on { background: color-mix(in srgb, var(--accent) 12%, var(--surface)); color: var(--accent); }
+.camp-sheet-lyrics { margin-top: 1rem; font-family: ui-serif, Georgia, serif; font-size: 1.05rem; line-height: 1.7; white-space: pre-wrap; }
+.camp-sheet-empty { margin: 2rem 0; text-align: center; font-size: 0.8rem; color: var(--muted); }
+
+/* Up next: a grip to drag by (the docs player's .q-grip), a cover, the song, an always-visible remove */
+.camp-sheet-queue { margin-top: 0.5rem; }
+.camp-sheet-queue li { position: relative; display: flex; align-items: center; gap: 0.5rem; min-height: 3.4rem; border-radius: 0.9rem; }
+.camp-sheet-queue li.is-drag { opacity: 0.4; }
+.camp-sheet-queue li.drop-before::before, .camp-sheet-queue li.drop-after::after { content: ''; position: absolute; left: 0.4rem; right: 0.4rem; height: 2px; border-radius: 2px; background: var(--accent); }
+.camp-sheet-queue li.drop-before::before { top: -1px; }
+.camp-sheet-queue li.drop-after::after { bottom: -1px; }
+.camp-sheet-queue.is-dragging, .camp-sheet-queue.is-dragging * { user-select: none; }
+.camp-sheet-grip { flex: none; width: 2.25rem; height: 3rem; display: grid; place-items: center; color: var(--muted); opacity: 0.7; touch-action: none; cursor: grab; border-radius: 0.6rem; }
+.camp-sheet-q-art { flex: none; width: 2.5rem; height: 2.5rem; border-radius: 0.5rem; overflow: hidden; box-shadow: 0 0 0 1px var(--border); }
+
+/* A phone on its side: cover, title, seek and buttons on the left; the lyrics or queue scroll on the right */
+@media (min-width: 40rem) and (max-height: 32rem) {
+  .camp-sheet-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.25rem; overflow: hidden; padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
+  .camp-sheet-now { overflow-y: auto; justify-content: flex-start; gap: 0.4rem; padding-bottom: 0.5rem; overscroll-behavior: contain; }
+  .camp-sheet-side { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+  .camp-sheet-art { width: min(24dvh, 26vw); padding: 0.3rem; }
+  .camp-sheet-title { font-size: 1rem; }
+  .camp-sheet-sub { margin-top: 0; font-size: 0.8rem; }
+  .camp-sheet-meta > p:last-child:not(.camp-sheet-sub) { display: none; }
+  .camp-sheet-play { width: 3rem; height: 3rem; }
+  .camp-sheet-transport { gap: 1rem; }
+  .camp-sheet-seek .camp-range { margin: 0.25rem 0; }
+  .camp-sheet-times { margin-top: -0.1rem; }
+  .camp-sheet-actions { margin-top: -0.2rem; }
+  .camp-sheet-tabs { position: sticky; top: 0; z-index: 1; }
+}

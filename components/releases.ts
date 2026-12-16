@@ -16,6 +16,17 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    id: '2026-12-16',
+    date: '2026-12-16',
+    title: 'A better player on your phone',
+    notes: [
+      'The full-screen player is rebuilt for phones: the cover, seek bar and buttons all fit on one screen, with the lyrics and your queue just below.',
+      'Every button is bigger and easier to tap, the song title in the mini player slides when it is too long, and tapping the mini player opens the full player.',
+      'Reorder your queue by dragging the handle on the left of a song, and remove a song with the X. Pull the top of the player down to close it.',
+      'Turn your phone sideways and the player splits into two columns: the song on the left, the lyrics or queue on the right.',
+    ],
+  },
+  {
     id: '2026-12-15-d',
     date: '2026-12-15',
     title: 'Update your status from anywhere',

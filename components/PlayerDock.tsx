@@ -2,8 +2,7 @@ import React, { useEffect, useState } from 'react';
 import ArtworkImage from './ArtworkImage';
 import PlaylistPickerButton from './PlaylistPickerButton';
 import { buildPath } from '../router';
-import { DocTextSegment } from '../types';
-import { extractDocIdFromUrl, fetchDocContent } from '../services/googleService';
+import { LyricsText, useLyrics } from './playerParts';
 import { formatTime, Playback } from './usePlayback';
 import type { PlayerTrack } from './PlayerBar';
 
@@ -46,26 +45,13 @@ const PlayerDock: React.FC<PlayerDockProps> = ({
   onRemoveFromQueue, onReorderQueue, onClearQueue, onNavigateToSong, onNavigateToCamper, onNavigateToAssignment,
 }) => {
   const [tab, setTab] = useState<'queue' | 'lyrics'>('queue');
-  const [lyrics, setLyrics] = useState<DocTextSegment[] | null>(null);
-  const [lyricsLoading, setLyricsLoading] = useState(false);
   const [copied, setCopied] = useState(false);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [overIndex, setOverIndex] = useState<number | null>(null);
 
   const hasLyrics = !!lyricsDocUrl;
-  useEffect(() => {
-    setLyrics(null);
-    if (!lyricsDocUrl) { setTab(t => (t === 'lyrics' ? 'queue' : t)); return; }
-    const docId = extractDocIdFromUrl(lyricsDocUrl);
-    if (!docId) return;
-    let cancelled = false;
-    setLyricsLoading(true);
-    fetchDocContent(docId)
-      .then(s => { if (!cancelled) setLyrics(s); })
-      .catch(() => { if (!cancelled) setLyrics(null); })
-      .finally(() => { if (!cancelled) setLyricsLoading(false); });
-    return () => { cancelled = true; };
-  }, [lyricsDocUrl]);
+  const { lyrics, loading: lyricsLoading } = useLyrics(lyricsDocUrl);
+  useEffect(() => { if (!hasLyrics) setTab(t => (t === 'lyrics' ? 'queue' : t)); }, [hasLyrics]);
 
   const share = () => {
     if (!player.submissionId) return;
@@ -282,17 +268,7 @@ const PlayerDock: React.FC<PlayerDockProps> = ({
             )
           ) : (
             <div className="mt-3 text-sm text-slate-700 leading-relaxed whitespace-pre-wrap">
-              {lyricsLoading ? (
-                <p className="text-slate-400 text-xs flex items-center gap-2"><i className="fa-solid fa-spinner fa-spin"></i>Loading lyrics…</p>
-              ) : lyrics ? lyrics.map((seg, i) =>
-                seg.text === '\n' ? <br key={i} /> :
-                seg.bold && seg.italic ? <strong key={i}><em>{seg.text}</em></strong> :
-                seg.bold ? <strong key={i}>{seg.text}</strong> :
-                seg.italic ? <em key={i}>{seg.text}</em> :
-                <span key={i}>{seg.text}</span>
-              ) : (
-                <p className="text-slate-400 text-xs">Couldn't load the lyrics.</p>
-              )}
+              <LyricsText lyrics={lyrics} loading={lyricsLoading} />
             </div>
           )}
         </div>

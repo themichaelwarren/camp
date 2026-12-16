@@ -2,6 +2,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import PlayerBar from './PlayerBar';
 import PlayerDock from './PlayerDock';
+import PlayerSheet from './PlayerSheet';
+import { SHEET_MQ, useMediaQuery } from './playerParts';
 import SidebarPlayer from './SidebarPlayer';
 import { useWhatsNew } from './releases';
 import { usePlayback } from './usePlayback';
@@ -72,6 +74,8 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, onViewChange, isS
   const [isPlaying, setIsPlaying] = useState(false);
   const userPausedRef = useRef(false);
   const playback = usePlayback(audioRef, userPausedRef, player?.src);
+  // Phones (and phones on their side) get the full-screen sheet; everything else the desktop overlay
+  const sheetMode = useMediaQuery(SHEET_MQ);
   // Wide screens can show the player as a panel on the right; everything else gets the bar
   const [isWide, setIsWide] = useState(() => window.matchMedia('(min-width: 1024px)').matches);
   // Room for the sidebar, the player panel AND the feedback panel beside the page.
@@ -990,7 +994,37 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, onViewChange, isS
 
       <main className="flex-1 flex flex-col min-w-0">
 
-        {showNowPlaying && player && (
+        {showNowPlaying && player && sheetMode && (
+          <PlayerSheet
+            player={player}
+            queue={queue}
+            playback={playback}
+            isLoading={isPlayerLoading}
+            hasHistory={playHistory.length > 0}
+            canNext={queue.length > 0 || isJukeboxMode}
+            isJukeboxMode={isJukeboxMode}
+            lyricsDocUrl={currentTrackLyricsDocUrl}
+            bocaCount={currentTrackBocaCount}
+            isFavorited={isCurrentTrackFavorited}
+            playlists={playlists}
+            onPrev={goPrevOrRestart}
+            onNext={() => onPlayNext?.()}
+            onClose={() => setShowNowPlaying(false)}
+            onStartJukebox={onStartJukebox}
+            onStopJukebox={onStopJukebox}
+            onToggleFavorite={onToggleFavorite}
+            onAddToPlaylist={onAddToPlaylist}
+            onCreatePlaylist={onCreatePlaylist}
+            onRemoveFromQueue={(i) => onRemoveFromQueue?.(i)}
+            onReorderQueue={(from, to) => onReorderQueue?.(from, to)}
+            onClearQueue={() => onClearQueue?.()}
+            onNavigateToSong={(id) => { onNavigateToSong?.(id); setShowNowPlaying(false); setIsMobileNavOpen(false); }}
+            onNavigateToCamper={(id) => { onNavigateToCamper?.(id); setShowNowPlaying(false); setIsMobileNavOpen(false); }}
+            onNavigateToAssignment={(id) => { onNavigateToAssignment?.(id); setShowNowPlaying(false); setIsMobileNavOpen(false); }}
+          />
+        )}
+
+        {showNowPlaying && player && !sheetMode && (
           <NowPlayingOverlay
             player={player}
             queue={queue}
