@@ -16,6 +16,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    id: '2026-12-16-b',
+    date: '2026-12-16',
+    title: 'No more zoom when you type on iPhone',
+    notes: [
+      'Tapping a text box, like the BOCA reason, search or a comment, no longer zooms the page in on iPhone.',
+    ],
+  },
+  {
     id: '2026-12-16',
     date: '2026-12-16',
     title: 'A better player on your phone',

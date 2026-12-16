@@ -689,3 +689,13 @@ html { font-size: 15px; }
   .camp-sheet-actions { margin-top: -0.2rem; }
   .camp-sheet-tabs { position: sticky; top: 0; z-index: 1; }
 }
+
+/* iOS Safari zooms the whole page when a text field under 16px gets focus (and stays zoomed). On touch screens
+   every text field is 16px, whatever its Tailwind size class says. */
+@media (pointer: coarse) {
+  input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"]):not([type="button"]):not([type="submit"]),
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
