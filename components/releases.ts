@@ -16,6 +16,16 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    id: '2026-12-26',
+    date: '2026-12-26',
+    title: 'Play and Pause match everywhere on a song page',
+    notes: [
+      'On a song page, the Play button and the play icon on the cover now turn into Pause while that song is playing, and they pause and resume the song, just like the player.',
+      'The version list does the same for each version, and shows whether it is playing or paused.',
+      'Fixed: pressing Play on a song page did nothing after you had played that song once and then moved on to another one.',
+    ],
+  },
+  {
     id: '2026-12-16-b',
     date: '2026-12-16',
     title: 'No more zoom when you type on iPhone',

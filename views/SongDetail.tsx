@@ -3,6 +3,7 @@ import React, { useState, useCallback, useRef, useEffect } from 'react';
 import IconTile from '../components/IconTile';
 import { Submission, Assignment, Prompt, ViewState, Boca, CamperProfile, Collaboration, CollaboratorRole, DocTextSegment, SongVersion, Playlist } from '../types';
 import { DateFormat, formatDate, getDisplayArtist, getArtistSegments, ArtistSegment, getPrimaryVersion, parsePlaylistEntry, isLateSubmission } from '../utils';
+import { useNowPlaying } from '../components/NowPlayingContext';
 import { buildPath } from '../router';
 import * as googleService from '../services/googleService';
 import ArtworkImage from '../components/ArtworkImage';
@@ -142,7 +143,7 @@ const CollaboratorEditor: React.FC<{
 };
 
 const SongDetail: React.FC<SongDetailProps> = ({ submission, assignment, prompt, onNavigate, onUpdate, onPlayTrack, onAddToQueue, playingTrackId, queueingTrackId, currentUser, spreadsheetId, bocas = [], currentUserEmail = '', onGiveBoca, onUpdateBocaReason, campers = [], dateFormat, isFavorited = false, onToggleFavorite, togglingFavorite = false, collaborations = [], onAddCollaborator, onRemoveCollaborator, playlists, onAddToPlaylist, onCreatePlaylist, allPlaylists = [] }) => {
-  const [activeVersionId, setActiveVersionId] = useState<string | null>(null);
+  const np = useNowPlaying();
   const [editingField, setEditingField] = useState<'title' | 'details' | null>(null);
   const [editValue, setEditValue] = useState('');
   const [aboutDocContent, setAboutDocContent] = useState<DocTextSegment[] | null>(null);
@@ -244,8 +245,13 @@ const SongDetail: React.FC<SongDetailProps> = ({ submission, assignment, prompt,
       .finally(() => setAboutDocLoading(false));
   }, [submission.aboutDocUrl]);
 
+  // Is this song what the shared player has loaded, and is it playing? The same state the bar, panel and
+  // full-screen player show, so these buttons can never disagree with them.
+  const songLoaded = !!np.submissionId && np.submissionId === submission.id;
+  const songPlaying = songLoaded && np.isPlaying;
+  const songBusy = (!!primaryVersion && playingTrackId === primaryVersion.id) || (songLoaded && np.isLoading);
+
   const loadAudio = async (versionId: string) => {
-    if (activeVersionId === versionId) return;
     try {
       await onPlayTrack({
         versionId,
@@ -256,10 +262,15 @@ const SongDetail: React.FC<SongDetailProps> = ({ submission, assignment, prompt,
         artworkFileId: submission.artworkFileId,
         artworkUrl: submission.artworkUrl
       });
-      setActiveVersionId(versionId);
     } catch (error) {
       console.error('Failed to load audio', error);
     }
+  };
+
+  /** Play the song, or pause / resume it when it is already the loaded one */
+  const toggleSong = () => {
+    if (songLoaded && np.versionId) np.toggle();
+    else if (primaryVersion) loadAudio(primaryVersion.id);
   };
 
   const handleCreateLyricsDoc = async () => {
@@ -566,13 +577,14 @@ const SongDetail: React.FC<SongDetailProps> = ({ submission, assignment, prompt,
             )}
             {primaryVersion && (
               <button
-                onClick={() => loadAudio(primaryVersion.id)}
-                disabled={playingTrackId === primaryVersion.id}
-                className={`absolute inset-0 w-full h-full flex items-center justify-center transition-colors ${playingTrackId === primaryVersion.id ? 'bg-black/20 opacity-100' : 'bg-black/0 hover:bg-black/20 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100'}`}
-                aria-label="Play song"
+                onClick={toggleSong}
+                disabled={songBusy}
+                className={`absolute inset-0 w-full h-full flex items-center justify-center transition-colors ${songBusy || songPlaying ? 'bg-black/20 opacity-100' : 'bg-black/0 hover:bg-black/20 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100'}`}
+                aria-label={songPlaying ? 'Pause song' : 'Play song'}
+                aria-pressed={songPlaying}
               >
                 <div className="w-14 h-14 rounded-full bg-slate-900/90 text-white flex items-center justify-center shadow-xl hover:scale-105 transition-transform">
-                  <i className={`fa-solid ${playingTrackId === primaryVersion.id ? 'fa-spinner fa-spin text-lg' : 'fa-play text-lg ml-0.5'}`}></i>
+                  <i className={`fa-solid ${songBusy ? 'fa-spinner fa-spin text-lg' : songPlaying ? 'fa-pause text-lg' : 'fa-play text-lg ml-0.5'}`}></i>
                 </div>
               </button>
             )}
@@ -722,12 +734,12 @@ const SongDetail: React.FC<SongDetailProps> = ({ submission, assignment, prompt,
             <div className="flex items-center gap-2 flex-wrap">
               {primaryVersion && (<>
               <button
-                onClick={() => loadAudio(primaryVersion.id)}
-                disabled={playingTrackId === primaryVersion.id}
+                onClick={toggleSong}
+                disabled={songBusy}
                 className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white h-11 pl-5 pr-6 rounded-full font-bold text-sm shadow-md hover:shadow-lg active:scale-95 transition disabled:opacity-70"
               >
-                <i className={`fa-solid ${playingTrackId === primaryVersion.id ? 'fa-spinner fa-spin' : 'fa-play'} text-xs`}></i>
-                Play
+                <i className={`fa-solid ${songBusy ? 'fa-spinner fa-spin' : songPlaying ? 'fa-pause' : 'fa-play'} text-xs`}></i>
+                {songPlaying ? 'Pause' : 'Play'}
               </button>
               {onAddToQueue && (
                 <button
@@ -1078,18 +1090,19 @@ const SongDetail: React.FC<SongDetailProps> = ({ submission, assignment, prompt,
                   <li key={v.id} className={`rounded-xl border p-3 ${isPrimary ? 'border-green-200 bg-green-50/40' : 'border-slate-100 bg-slate-50'}`}>
                     <div className="flex items-start gap-3">
                       <button
-                        onClick={() => loadAudio(v.id)}
-                        disabled={playingTrackId === v.id}
+                        onClick={() => (np.versionId === v.id ? np.toggle() : loadAudio(v.id))}
+                        disabled={playingTrackId === v.id || (np.versionId === v.id && np.isLoading)}
                         className="w-9 h-9 rounded-full bg-indigo-600 text-white flex items-center justify-center flex-shrink-0 hover:bg-indigo-700 transition disabled:opacity-70"
-                        title={`Play version ${idx + 1}`}
+                        title={`${np.versionId === v.id && np.isPlaying ? 'Pause' : 'Play'} version ${idx + 1}`}
+                        aria-label={`${np.versionId === v.id && np.isPlaying ? 'Pause' : 'Play'} version ${idx + 1}`}
                       >
-                        <i className={`fa-solid ${playingTrackId === v.id ? 'fa-spinner fa-spin' : 'fa-play'} text-xs`}></i>
+                        <i className={`fa-solid ${playingTrackId === v.id || (np.versionId === v.id && np.isLoading) ? 'fa-spinner fa-spin' : np.versionId === v.id && np.isPlaying ? 'fa-pause' : 'fa-play'} text-xs`}></i>
                       </button>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
                           <p className="text-sm font-semibold text-slate-800">Version {idx + 1}</p>
                           {isPrimary && <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full uppercase text-green-700 bg-white border border-green-200">Primary</span>}
-                          {activeVersionId === v.id && <span className="text-[9px] font-bold text-indigo-500 uppercase">Loaded</span>}
+                          {np.versionId === v.id && <span className="text-[9px] font-bold text-indigo-500 uppercase">{np.isPlaying ? 'Playing' : 'Paused'}</span>}
                         </div>
                         <p className="text-[11px] text-slate-400 truncate">{formatDate(v.timestamp, dateFormat)} · {v.fileName}</p>
                         {editingNotesId === v.id ? (
