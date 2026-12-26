@@ -1,5 +1,5 @@
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import PlayerBar from './PlayerBar';
 import PlayerDock from './PlayerDock';
 import PlayerSheet from './PlayerSheet';
@@ -12,6 +12,7 @@ import NotificationPanel from './NotificationPanel';
 import { getTerm, getSeasonStyle } from '../utils';
 import ArtworkImage from './ArtworkImage';
 import IconTile from './IconTile';
+import { NowPlayingProvider } from './NowPlayingContext';
 import NowPlayingOverlay from './NowPlayingOverlay';
 import * as googleService from '../services/googleService';
 import { MOD, isTypingTarget, dialogOpen } from './shortcuts';
@@ -74,6 +75,13 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, onViewChange, isS
   const [isPlaying, setIsPlaying] = useState(false);
   const userPausedRef = useRef(false);
   const playback = usePlayback(audioRef, userPausedRef, player?.src);
+  const nowPlaying = useMemo(() => ({
+    versionId: player?.versionId,
+    submissionId: player?.submissionId,
+    isPlaying: playback.isPlaying,
+    isLoading: !!isPlayerLoading,
+    toggle: playback.toggle,
+  }), [player?.versionId, player?.submissionId, playback.isPlaying, isPlayerLoading, playback.toggle]);
   // Phones (and phones on their side) get the full-screen sheet; everything else the desktop overlay
   const sheetMode = useMediaQuery(SHEET_MQ);
   // Wide screens can show the player as a panel on the right; everything else gets the bar
@@ -1062,7 +1070,7 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, onViewChange, isS
             </div>
           ) : (
             <div className="max-w-[1600px]">
-              {children}
+              <NowPlayingProvider value={nowPlaying}>{children}</NowPlayingProvider>
             </div>
           )}
         </div>
