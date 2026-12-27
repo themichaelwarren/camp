@@ -520,7 +520,7 @@ const NowPlayingOverlay: React.FC<NowPlayingOverlayProps> = ({
                 </button>
                 <button onClick={handleExpandPlayer} className="flex items-center gap-3 flex-1 min-w-0">
                   <div className="w-10 h-10 rounded-lg overflow-hidden bg-slate-200 flex-shrink-0 shadow-sm">
-                    <ArtworkImage
+                    <ArtworkImage thumb={800}
                       fileId={player.artworkFileId}
                       fallbackUrl={player.artworkUrl}
                       alt={player.title}
@@ -612,7 +612,7 @@ const NowPlayingOverlay: React.FC<NowPlayingOverlayProps> = ({
                 </button>
                 {/* Tiny artwork */}
                 <div className="w-11 h-11 rounded-lg overflow-hidden bg-slate-200 flex-shrink-0 shadow-sm">
-                  <ArtworkImage
+                  <ArtworkImage thumb={800}
                     fileId={player.artworkFileId}
                     fallbackUrl={player.artworkUrl}
                     alt={player.title}
@@ -675,7 +675,7 @@ const NowPlayingOverlay: React.FC<NowPlayingOverlayProps> = ({
               {/* Artwork — aspect-square with viewport-capped height */}
               <div className={isShort ? 'flex-shrink-0' : 'w-full mt-2 md:mt-0 flex justify-center'} style={isShort ? { width: 'min(35vh, 240px)' } : undefined}>
                 <div className={`relative overflow-hidden bg-slate-200 shadow-xl aspect-square ${isShort ? 'rounded-xl w-full' : 'rounded-2xl xl:rounded-3xl max-h-[55vh] max-w-[55vh] w-full'}`}>
-                  <ArtworkImage
+                  <ArtworkImage thumb={800}
                     fileId={player.artworkFileId}
                     fallbackUrl={player.artworkUrl}
                     alt={player.title}
@@ -989,7 +989,7 @@ const NowPlayingOverlay: React.FC<NowPlayingOverlayProps> = ({
                           </div>
                         )}
                         <div className={`rounded-lg overflow-hidden bg-slate-200 flex-shrink-0 ${isShort ? 'w-7 h-7' : 'w-10 h-10'}`}>
-                          <ArtworkImage
+                          <ArtworkImage thumb={800}
                             fileId={track.artworkFileId}
                             fallbackUrl={track.artworkUrl}
                             alt={track.title}

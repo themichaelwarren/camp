@@ -16,6 +16,16 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    id: '2026-12-27',
+    date: '2026-12-27',
+    title: 'Faster covers, and a smoother artwork upload',
+    notes: [
+      'Cover art now loads much faster, and stays loaded when you come back to a page.',
+      'Changing a song\'s artwork shows your picture right away with an upload progress count, then a "Artwork updated" message. No more reloading to see it.',
+      'On phones and tablets, the Play, queue and favorite buttons on song cards are always visible now, instead of only when you hover.',
+    ],
+  },
+  {
     id: '2026-12-26',
     date: '2026-12-26',
     title: 'Play and Pause match everywhere on a song page',

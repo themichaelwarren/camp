@@ -136,7 +136,7 @@ const SemesterDetail: React.FC<SemesterDetailProps> = ({ semester, assignments, 
             className={`absolute top-3 left-3 w-8 h-8 rounded-full flex items-center justify-center transition-all z-10 ${
               isFavorited
                 ? 'bg-red-500 text-white shadow-md'
-                : 'bg-black/30 text-white/70 opacity-0 group-hover:opacity-100 hover:bg-black/50'
+                : 'bg-black/30 text-white/70 pointer-coarse:opacity-100 opacity-0 group-hover:opacity-100 hover:bg-black/50'
             }`}
             title={isFavorited ? 'Remove from favorites' : 'Add to favorites'}
           >
@@ -149,7 +149,7 @@ const SemesterDetail: React.FC<SemesterDetailProps> = ({ semester, assignments, 
             </div>
           )}
           {track && (
-            <div className="absolute inset-0 flex items-center justify-center gap-3 opacity-0 group-hover:opacity-100 transition-opacity bg-black/20">
+            <div className="absolute inset-0 flex items-center justify-center gap-3 opacity-0 pointer-coarse:opacity-100 group-hover:opacity-100 transition-opacity bg-black/20 pointer-coarse:bg-transparent">
               <button
                 onClick={(e) => { e.stopPropagation(); onPlayTrack(track); }}
                 disabled={playingTrackId === track.versionId}

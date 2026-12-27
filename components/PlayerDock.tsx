@@ -94,7 +94,7 @@ const PlayerDock: React.FC<PlayerDockProps> = ({
           >
             {/* Absolutely sized, so the picture can never outgrow the frame (or cover the title below) */}
             <span className="absolute inset-2.5 block overflow-hidden bg-indigo-50">
-              <ArtworkImage
+              <ArtworkImage thumb={800}
                 fileId={player.artworkFileId}
                 fallbackUrl={player.artworkUrl}
                 alt={`${player.title} artwork`}

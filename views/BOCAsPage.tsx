@@ -321,7 +321,7 @@ const BOCAsPage: React.FC<BOCAsPageProps> = ({ bocas, submissions, assignments, 
                       BOCA'd by {count} camper{count !== 1 ? 's' : ''}
                     </div>
                     {track && (
-                      <div className={`absolute inset-0 flex items-center justify-center gap-3 transition-opacity bg-black/20 ${playingTrackId === track.versionId ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}>
+                      <div className={`absolute inset-0 flex items-center justify-center gap-3 transition-opacity bg-black/20 ${playingTrackId === track.versionId ? 'opacity-100' : 'opacity-0 pointer-coarse:opacity-100 group-hover:opacity-100'}`}>
                         <button
                           onClick={(e) => { e.stopPropagation(); onPlayTrack(track); }}
                           disabled={playingTrackId === track.versionId}
