@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import ArtworkImage from './ArtworkImage';
+import Marquee from './Marquee';
 import { buildPath } from '../router';
 import { DocTextSegment } from '../types';
 import { fetchDocContent, extractDocIdFromUrl } from '../services/googleService';
@@ -535,7 +536,7 @@ const NowPlayingOverlay: React.FC<NowPlayingOverlayProps> = ({
                     />
                   </div>
                   <div className="flex-1 min-w-0 text-left">
-                    <p className="text-slate-800 font-bold text-sm truncate">{player.title}</p>
+                    <p className="text-slate-800 font-bold text-sm"><Marquee>{player.title}</Marquee></p>
                     <p className="text-slate-500 text-xs truncate">{player.artist}</p>
                   </div>
                 </button>
@@ -629,9 +630,9 @@ const NowPlayingOverlay: React.FC<NowPlayingOverlayProps> = ({
                 {/* Track info */}
                 <div className="flex-1 min-w-0">
                   {player.submissionId ? (
-                    <button onClick={() => onNavigateToSong?.(player.submissionId!)} className="text-slate-800 font-bold text-sm truncate block hover:underline max-w-full">{player.title}</button>
+                    <button onClick={() => onNavigateToSong?.(player.submissionId!)} className="text-slate-800 font-bold text-sm block w-full text-left hover:underline"><Marquee>{player.title}</Marquee></button>
                   ) : (
-                    <p className="text-slate-800 font-bold text-sm truncate">{player.title}</p>
+                    <p className="text-slate-800 font-bold text-sm"><Marquee>{player.title}</Marquee></p>
                   )}
                   <p className="text-slate-500 text-xs truncate">{player.artist}</p>
                 </div>
@@ -706,12 +707,12 @@ const NowPlayingOverlay: React.FC<NowPlayingOverlayProps> = ({
                   {player.submissionId ? (
                     <button
                       onClick={() => onNavigateToSong?.(player.submissionId!)}
-                      className={`text-slate-800 font-bold truncate block hover:underline max-w-full ${isShort ? 'text-base' : 'text-xl xl:text-2xl mx-auto'}`}
+                      className={`text-slate-800 font-bold block w-full hover:underline ${isShort ? 'text-base text-left' : 'text-xl xl:text-2xl text-center'}`}
                     >
-                      {player.title}
+                      <Marquee>{player.title}</Marquee>
                     </button>
                   ) : (
-                    <h3 className={`text-slate-800 font-bold truncate ${isShort ? 'text-base' : 'text-xl xl:text-2xl'}`}>{player.title}</h3>
+                    <h3 className={`text-slate-800 font-bold ${isShort ? 'text-base' : 'text-xl xl:text-2xl'}`}><Marquee>{player.title}</Marquee></h3>
                   )}
                   {player.camperId ? (
                     <button
