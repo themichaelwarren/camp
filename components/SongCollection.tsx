@@ -79,7 +79,7 @@ const SongCard: React.FC<{ sub: Submission; env: SongEnv; showAssignment: boolea
         {env.onToggleFavorite && (
           <button
             onClick={stop(() => env.onToggleFavorite!(sub.id))}
-            className={`absolute top-2 left-2 w-8 h-8 rounded-full flex items-center justify-center transition-all ${isFav ? 'bg-red-500 text-white shadow-md' : 'bg-black/35 text-white/80 opacity-0 group-hover:opacity-100 hover:bg-black/55'}`}
+            className={`absolute top-2 left-2 w-8 h-8 rounded-full flex items-center justify-center transition-all ${isFav ? 'bg-red-500 text-white shadow-md' : 'bg-black/35 text-white/80 pointer-coarse:opacity-100 opacity-0 group-hover:opacity-100 hover:bg-black/55'}`}
             title={isFav ? 'Remove from favorites' : 'Add to favorites'}
           >
             <i className={`${isFav ? 'fa-solid' : 'fa-regular'} fa-heart text-sm`}></i>
@@ -87,7 +87,7 @@ const SongCard: React.FC<{ sub: Submission; env: SongEnv; showAssignment: boolea
         )}
         {bocaCount > 0 && <div className="absolute top-2 right-2">{bocaSticker(bocaCount)}</div>}
         {track && (
-          <div className="absolute right-2 bottom-2 flex items-center gap-1.5 opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 focus-within:opacity-100 transition-all duration-200">
+          <div className="absolute right-2 bottom-2 flex items-center gap-1.5 opacity-0 translate-y-1 pointer-coarse:opacity-100 pointer-coarse:translate-y-0 group-hover:opacity-100 group-hover:translate-y-0 focus-within:opacity-100 transition-all duration-200">
             <button onClick={stop(() => env.onAddToQueue(track))} disabled={queueing} className="w-8 h-8 rounded-full bg-white/95 text-slate-600 flex items-center justify-center shadow-md hover:bg-white transition disabled:opacity-60" title="Add to queue">
               <i className={`fa-solid ${queueing ? 'fa-spinner fa-spin' : 'fa-list'} text-xs`}></i>
             </button>

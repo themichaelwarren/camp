@@ -14,6 +14,7 @@ import ArtworkImage from './ArtworkImage';
 import IconTile from './IconTile';
 import { NowPlayingProvider } from './NowPlayingContext';
 import NowPlayingOverlay from './NowPlayingOverlay';
+import { ToastHost } from './Toast';
 import * as googleService from '../services/googleService';
 import { MOD, isTypingTarget, dialogOpen } from './shortcuts';
 
@@ -1071,6 +1072,7 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, onViewChange, isS
           ) : (
             <div className="max-w-[1600px]">
               <NowPlayingProvider value={nowPlaying}>{children}</NowPlayingProvider>
+              <ToastHost />
             </div>
           )}
         </div>

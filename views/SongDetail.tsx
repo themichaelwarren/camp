@@ -2,11 +2,12 @@
 import React, { useState, useCallback, useRef, useEffect } from 'react';
 import IconTile from '../components/IconTile';
 import { Submission, Assignment, Prompt, ViewState, Boca, CamperProfile, Collaboration, CollaboratorRole, DocTextSegment, SongVersion, Playlist } from '../types';
-import { DateFormat, formatDate, getDisplayArtist, getArtistSegments, ArtistSegment, getPrimaryVersion, parsePlaylistEntry, isLateSubmission } from '../utils';
+import { shrinkImageForUpload, DateFormat, formatDate, getDisplayArtist, getArtistSegments, ArtistSegment, getPrimaryVersion, parsePlaylistEntry, isLateSubmission } from '../utils';
 import { useNowPlaying } from '../components/NowPlayingContext';
 import { buildPath } from '../router';
 import * as googleService from '../services/googleService';
-import ArtworkImage from '../components/ArtworkImage';
+import ArtworkImage, { primeArtworkCache } from '../components/ArtworkImage';
+import { toast } from '../components/Toast';
 import CommentsSection from '../components/CommentsSection';
 import MarkdownEditor from '../components/MarkdownEditor';
 import MarkdownPreview from '../components/MarkdownPreview';
@@ -151,6 +152,8 @@ const SongDetail: React.FC<SongDetailProps> = ({ submission, assignment, prompt,
   const [isCreatingAboutDoc, setIsCreatingAboutDoc] = useState(false);
   const [isRefreshingAbout, setIsRefreshingAbout] = useState(false);
   const [isUploadingArtwork, setIsUploadingArtwork] = useState(false);
+  const [artworkPreview, setArtworkPreview] = useState<string | null>(null);
+  const [artworkProgress, setArtworkProgress] = useState<number | null>(null);
   const artworkInputRef = React.useRef<HTMLInputElement>(null);
   const [isGivingBoca, setIsGivingBoca] = useState(false);
   const [showBocaModal, setShowBocaModal] = useState(false);
@@ -348,23 +351,34 @@ const SongDetail: React.FC<SongDetailProps> = ({ submission, assignment, prompt,
 
   const handleInlineArtworkUpload = async (file: File) => {
     if (file.size > 5 * 1024 * 1024) {
-      alert('Artwork image must be 5MB or smaller.');
+      toast('Artwork must be 5MB or smaller.', 'error');
       return;
     }
     setIsUploadingArtwork(true);
+    setArtworkProgress(null);
+    // Show the picked image right away, under a spinner, while it uploads
+    const preview = URL.createObjectURL(file);
+    setArtworkPreview(preview);
     try {
-      const uploaded = await googleService.uploadArtworkToDriveInFolder(file, assignment?.driveFolderId);
+      const small = await shrinkImageForUpload(file);
+      const uploaded = await googleService.uploadArtworkToDriveInFolder(small, assignment?.driveFolderId, setArtworkProgress);
+      primeArtworkCache(uploaded.id, small);
       onUpdate?.({
         ...submission,
         artworkFileId: uploaded.id,
         artworkUrl: uploaded.webViewLink,
         updatedAt: new Date().toISOString()
       });
+      toast('Artwork updated');
     } catch (error) {
       console.error('Failed to upload artwork', error);
-      alert('Failed to upload artwork. Please try again.');
+      const msg = error instanceof Error ? error.message : '';
+      toast(/^(Session expired|The upload timed out|Network error)/.test(msg) ? msg : 'Couldn\'t upload the artwork. Please try again.', 'error');
     } finally {
       setIsUploadingArtwork(false);
+      setArtworkProgress(null);
+      setArtworkPreview(null);
+      URL.revokeObjectURL(preview);
     }
   };
 
@@ -562,13 +576,22 @@ const SongDetail: React.FC<SongDetailProps> = ({ submission, assignment, prompt,
         {/* Artwork */}
         <div className="camp-polaroid relative w-full max-w-[280px] @xl:w-[250px] @xl:max-w-none flex-shrink-0">
           <div className="relative aspect-square overflow-hidden bg-indigo-100 text-indigo-600 flex items-center justify-center group">
-            <ArtworkImage
+            <ArtworkImage thumb={800}
               fileId={submission.artworkFileId}
               fallbackUrl={submission.artworkUrl}
               alt={`${submission.title} artwork`}
               className="w-full h-full object-contain bg-indigo-100"
               fallback={<i className="fa-solid fa-compact-disc text-4xl"></i>}
             />
+            {artworkPreview && (
+              <div className="absolute inset-0 z-20">
+                <img src={artworkPreview} alt="" className="w-full h-full object-contain bg-indigo-100" />
+                <div className="absolute inset-0 bg-black/35 flex flex-col items-center justify-center gap-2 text-white">
+                  <i className="fa-solid fa-spinner fa-spin text-2xl"></i>
+                  <span className="text-xs font-bold">{artworkProgress == null ? 'Preparing…' : artworkProgress >= 1 ? 'Saving…' : `Uploading… ${Math.round(artworkProgress * 100)}%`}</span>
+                </div>
+              </div>
+            )}
             {bocaCount > 0 && (
               <div className="camp-sticker absolute top-3 right-3 px-2.5 py-1 font-bold text-xs flex items-center gap-1.5 z-10">
                 <i className="fa-solid fa-star"></i>

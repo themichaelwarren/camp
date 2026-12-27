@@ -9,10 +9,17 @@ interface ArtworkImageProps {
   containerClassName?: string;
   fallback: React.ReactNode;
   lazy?: boolean;
+  /** Width of the thumbnail to ask for (200, 400, 800 or 1600). Defaults to 400. */
+  thumb?: number;
   onNeedsRelink?: (fileId: string) => void;
 }
 
 const blobUrlCache = new Map<string, string>();
+
+/** Show a file we already have (e.g. a just-uploaded image) without waiting on Drive to serve it back. */
+export const primeArtworkCache = (fileId: string, blob: Blob) => {
+  blobUrlCache.set(fileId, URL.createObjectURL(blob));
+};
 
 const parseFileId = (url?: string) => {
   if (!url) return undefined;
@@ -20,13 +27,22 @@ const parseFileId = (url?: string) => {
   return match ? match[1] : undefined;
 };
 
-const ArtworkImage: React.FC<ArtworkImageProps> = ({ fileId, fallbackUrl, alt, className, containerClassName, fallback, lazy = true, onNeedsRelink }) => {
+const ArtworkImage: React.FC<ArtworkImageProps> = ({ fileId, fallbackUrl, alt, className, containerClassName, fallback, lazy = true, thumb = 400, onNeedsRelink }) => {
   const containerRef = useRef<HTMLSpanElement | null>(null);
   const [objectUrl, setObjectUrl] = useState<string | null>(null);
   const [loadError, setLoadError] = useState(false);
+  // Covers are link-shared, so we first ask the Worker for a small cached thumbnail with a plain <img>: images
+  // load in parallel and the browser keeps them across reloads. Only if that fails (a private file) do we fall
+  // back to fetching the file with the sign-in token. Stored as the file id so a new file starts fresh.
+  const [thumbFailedFor, setThumbFailedFor] = useState<string | null>(null);
   const [needsRelink, setNeedsRelink] = useState(false);
   const [isVisible, setIsVisible] = useState(!lazy);
-  const effectiveFileId = useMemo(() => fileId || parseFileId(fallbackUrl), [fileId, fallbackUrl]);
+  // Real Drive ids are long; stray values like "0" or "1" in a sheet cell would only cost failed requests
+  const effectiveFileId = useMemo(() => {
+    const id = fileId || parseFileId(fallbackUrl);
+    return id && id.length >= 10 ? id : undefined;
+  }, [fileId, fallbackUrl]);
+  const thumbFailed = !!effectiveFileId && thumbFailedFor === effectiveFileId;
 
   useEffect(() => {
     let cancelled = false;
@@ -37,7 +53,7 @@ const ArtworkImage: React.FC<ArtworkImageProps> = ({ fileId, fallbackUrl, alt, c
     setNeedsRelink(false);
 
     const load = async () => {
-      if (!effectiveFileId || !isVisible || cached) return;
+      if (!effectiveFileId || !isVisible || cached || !thumbFailed) return;
       try {
         const blob = await googleService.fetchDriveFile(effectiveFileId);
         if (cancelled) return;
@@ -56,7 +72,7 @@ const ArtworkImage: React.FC<ArtworkImageProps> = ({ fileId, fallbackUrl, alt, c
     return () => {
       cancelled = true;
     };
-  }, [effectiveFileId, isVisible]);
+  }, [effectiveFileId, isVisible, thumbFailed]);
 
   useEffect(() => {
     if (!lazy) return;
@@ -80,6 +96,17 @@ const ArtworkImage: React.FC<ArtworkImageProps> = ({ fileId, fallbackUrl, alt, c
   let content: React.ReactNode = fallback;
   if (objectUrl) {
     content = <img src={objectUrl} alt={alt} className={className} loading={lazy ? 'lazy' : undefined} />;
+  } else if (effectiveFileId && !thumbFailed) {
+    content = (
+      <img
+        src={googleService.driveThumbnailUrl(effectiveFileId, thumb)}
+        alt={alt}
+        className={className}
+        loading={lazy ? 'lazy' : undefined}
+        decoding="async"
+        onError={() => setThumbFailedFor(effectiveFileId)}
+      />
+    );
   } else if (needsRelink && onNeedsRelink && effectiveFileId) {
     content = (
       <div className="relative w-full h-full">

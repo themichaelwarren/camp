@@ -338,3 +338,32 @@ export function toDateTimeLocalValue(iso: string): string {
 /** Signed-out visitors get pseudonyms instead of email addresses (worker/lib/privacy.ts); never show those. */
 export const isHiddenEmail = (email?: string) => !!email && email.endsWith('@hidden.invalid');
 export const visibleEmail = (email?: string) => (isHiddenEmail(email) ? '' : email || '');
+
+
+/**
+ * Shrink a picked image before uploading it: covers are shown at most a few hundred pixels wide,
+ * so a multi-megabyte original only makes the upload and every later load slow.
+ * Returns the original file when it is already small, or when the browser can't decode it.
+ */
+export const shrinkImageForUpload = async (file: File, maxSide = 1400): Promise<File> => {
+  if (!file.type.startsWith('image/') || file.type === 'image/gif' || file.type === 'image/svg+xml') return file;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+    if (scale === 1 && file.size <= 600 * 1024) { bitmap.close(); return file; }
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) { bitmap.close(); return file; }
+    ctx.fillStyle = '#ffffff'; // JPEG has no transparency
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.86));
+    if (!blob || blob.size >= file.size) return file;
+    return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
+  } catch {
+    return file;
+  }
+};

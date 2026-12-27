@@ -143,7 +143,7 @@ const PlayerSheet: React.FC<PlayerSheetProps> = ({
       <div className="camp-sheet-body">
         <section className="camp-sheet-now">
           <div className="camp-sheet-art">
-            <ArtworkImage
+            <ArtworkImage thumb={800}
               fileId={player.artworkFileId}
               fallbackUrl={player.artworkUrl}
               alt={`${player.title} artwork`}

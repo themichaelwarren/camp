@@ -1469,15 +1469,29 @@ export const uploadAudioToDriveInFolder = async (file: File, folderId?: string) 
   return uploadFileToDriveInFolder(file, folderId, getAudioMimeType(file));
 };
 
-export const uploadArtworkToDriveInFolder = async (file: File, folderId?: string) => {
-  return uploadFileToDriveInFolder(file, folderId);
+export const uploadArtworkToDriveInFolder = async (file: File, folderId?: string, onProgress?: (fraction: number) => void) => {
+  return uploadFileToDriveInFolder(file, folderId, undefined, onProgress);
 };
+
+// Upload with progress (fetch can't report it) and a deadline, so a stalled upload fails instead of hanging.
+const postWithProgress = (url: string, token: string, form: FormData, onProgress: (fraction: number) => void): Promise<Response> =>
+  new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', url);
+    xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+    xhr.timeout = 120000;
+    xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(e.loaded / e.total); };
+    xhr.onload = () => resolve(new Response(xhr.responseText, { status: xhr.status, statusText: xhr.statusText }));
+    xhr.onerror = () => reject(new Error('Network error while uploading. Check your connection and try again.'));
+    xhr.ontimeout = () => reject(new Error('The upload timed out. Check your connection and try again.'));
+    xhr.send(form);
+  });
 
 export const uploadProfilePhoto = async (file: File) => {
   return uploadFileToDriveInFolder(file);
 };
 
-const uploadFileToDriveInFolder = async (file: File, _folderId?: string, mimeTypeOverride?: string) => {
+const uploadFileToDriveInFolder = async (file: File, _folderId?: string, mimeTypeOverride?: string, onProgress?: (fraction: number) => void) => {
   // Files are uploaded to the user's own Drive root (no parent folder).
   // This avoids permission issues with drive.file scope when the assignment
   // folder is owned by another user. Files are shared publicly and tracked
@@ -1497,11 +1511,9 @@ const uploadFileToDriveInFolder = async (file: File, _folderId?: string, mimeTyp
   }
 
   const url = 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,webViewLink';
-  const doUpload = () => fetch(url, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${accessToken}` },
-    body: form
-  });
+  const doUpload = () => onProgress
+    ? postWithProgress(url, accessToken as string, form, onProgress)
+    : fetch(url, { method: 'POST', headers: { Authorization: `Bearer ${accessToken}` }, body: form });
 
   let response = await doUpload();
   if (response.status === 401) {
@@ -1728,6 +1740,10 @@ export class DriveAccessError extends Error {
     this.name = 'DriveAccessError';
   }
 }
+
+/** The Worker's cached thumbnail of a link-shared Drive image, for use as a plain <img src>. */
+export const driveThumbnailUrl = (fileId: string, width = 400) =>
+  `${isLocalDev ? 'https://camp.themichaelwarren.com' : ''}/api/drive/${fileId}?w=${width}`;
 
 export const fetchDriveFile = async (fileId: string) => {
   const proxyUrl = isLocalDev ? `https://camp.themichaelwarren.com/api/drive/${fileId}` : `/api/drive/${fileId}`;
