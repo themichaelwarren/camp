@@ -90,17 +90,20 @@ const PlayerDock: React.FC<PlayerDockProps> = ({
           <button
             onClick={onFullScreen}
             title="Full screen"
-            className="block w-full aspect-square max-h-[19rem] mx-auto bg-white p-2.5 rounded-sm border border-slate-200 shadow-lg -rotate-1 hover:rotate-0 transition-transform duration-300"
+            className="relative block w-full max-w-[19rem] aspect-square mx-auto bg-white rounded-sm border border-slate-200 shadow-lg -rotate-1 hover:rotate-0 transition-transform duration-300"
           >
-            <ArtworkImage
-              fileId={player.artworkFileId}
-              fallbackUrl={player.artworkUrl}
-              alt={`${player.title} artwork`}
-              className="w-full h-full object-cover"
-              containerClassName="w-full h-full flex items-center justify-center bg-indigo-50"
-              fallback={<i className="fa-solid fa-compact-disc text-5xl text-indigo-300"></i>}
-              lazy={false}
-            />
+            {/* Absolutely sized, so the picture can never outgrow the frame (or cover the title below) */}
+            <span className="absolute inset-2.5 block overflow-hidden bg-indigo-50">
+              <ArtworkImage
+                fileId={player.artworkFileId}
+                fallbackUrl={player.artworkUrl}
+                alt={`${player.title} artwork`}
+                className="w-full h-full object-cover"
+                containerClassName="w-full h-full flex items-center justify-center"
+                fallback={<i className="fa-solid fa-compact-disc text-5xl text-indigo-300"></i>}
+                lazy={false}
+              />
+            </span>
           </button>
         </div>
 
