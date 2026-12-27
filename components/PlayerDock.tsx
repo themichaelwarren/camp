@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import ArtworkImage from './ArtworkImage';
+import Marquee from './Marquee';
 import PlaylistPickerButton from './PlaylistPickerButton';
 import { buildPath } from '../router';
 import { LyricsText, useLyrics } from './playerParts';
@@ -110,11 +111,11 @@ const PlayerDock: React.FC<PlayerDockProps> = ({
         {/* Title and credits */}
         <div className="px-6 text-center shrink-0">
           {player.submissionId ? (
-            <button onClick={() => onNavigateToSong?.(player.submissionId!)} className="block max-w-full mx-auto text-lg font-bold text-slate-800 hover:underline leading-tight">
-              {player.title}
+            <button onClick={() => onNavigateToSong?.(player.submissionId!)} className="block w-full text-lg font-bold text-slate-800 hover:underline leading-tight">
+              <Marquee>{player.title}</Marquee>
             </button>
           ) : (
-            <p className="text-lg font-bold text-slate-800 leading-tight">{player.title}</p>
+            <p className="text-lg font-bold text-slate-800 leading-tight"><Marquee>{player.title}</Marquee></p>
           )}
           <p className="text-sm text-slate-500 mt-0.5 flex items-center justify-center gap-1.5 flex-wrap">
             {player.camperId ? (

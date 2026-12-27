@@ -16,6 +16,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    id: '2026-12-27-b',
+    date: '2026-12-27',
+    title: 'Long song titles scroll in every player',
+    notes: [
+      'In the side player and the full-screen player, a song title that is too long now slides back and forth on one line, like in the mini player, instead of wrapping or being cut off.',
+    ],
+  },
+  {
     id: '2026-12-27',
     date: '2026-12-27',
     title: 'Faster covers, and a smoother artwork upload',
