@@ -1192,6 +1192,31 @@ export const appendPromptUpvote = async (
   return appendSheetRow(spreadsheetId, 'PromptUpvotes!A1', row);
 };
 
+/** Take back a heart: delete every row where this user hearted this prompt (normally one). */
+export const removePromptUpvote = async (
+  spreadsheetId: string,
+  promptId: string,
+  userEmail: string
+): Promise<void> => {
+  const result = await callSheetsGet('PromptUpvotes!A2:E5000');
+  const rows: any[][] = result.values || [];
+  const matches = rows
+    .map((row, index) => (row[1] === promptId && row[2] === userEmail ? index : -1))
+    .filter(index => index !== -1);
+  if (matches.length === 0) return;
+
+  const metadata = await callSheetsMetadata();
+  const sheet = metadata.sheets.find((s: any) => s.properties.title === 'PromptUpvotes');
+  const sheetId = sheet.properties.sheetId;
+
+  // Bottom to top, so earlier deletions don't shift the rows still to delete
+  await callSheetsBatchUpdate(matches.sort((a, b) => b - a).map(index => ({
+    deleteDimension: {
+      range: { sheetId, dimension: 'ROWS', startIndex: index + 1, endIndex: index + 2 } // +1 for the header row
+    }
+  })));
+};
+
 // --- Feedback Upvotes ---
 
 export const fetchFeedbackUpvoteCounts = async (spreadsheetId: string): Promise<Record<number, number>> => {
@@ -1561,6 +1586,10 @@ export const createLyricsDoc = async (title: string, userLabel: string, lyrics: 
       }]
     })
   });
+
+  // Share it like every other file Camp makes, so all campers (and the lyrics proxy) can read it.
+  // A failure here must not lose the song, so it only logs; opening your own song retries it.
+  await shareFilePublicly(docId).catch((error) => console.warn('Could not share the lyrics doc', error));
 
   return {
     id: docId,

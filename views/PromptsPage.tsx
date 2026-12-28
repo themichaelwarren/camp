@@ -273,10 +273,12 @@ const PromptsPage: React.FC<PromptsPageProps> = ({ prompts, assignments, onAdd, 
                 <td className="px-4 sm:px-6 py-4" onClick={e => e.stopPropagation()}>
                   <button
                     onClick={() => handleUpvote(prompt)}
-                    disabled={upvotedPromptIds.includes(prompt.id) || upvotingPromptId === prompt.id}
-                    className={`flex items-center gap-2 font-bold transition-colors ${
+                    disabled={upvotingPromptId === prompt.id}
+                    title={upvotedPromptIds.includes(prompt.id) ? 'Take back your heart' : 'Heart this prompt'}
+                    aria-pressed={upvotedPromptIds.includes(prompt.id)}
+                    className={`flex items-center gap-2 font-bold transition-colors disabled:opacity-60 ${
                       upvotedPromptIds.includes(prompt.id)
-                        ? 'text-rose-500 cursor-not-allowed'
+                        ? 'text-rose-500 hover:text-rose-600'
                         : 'text-slate-500 hover:text-indigo-600'
                     }`}
                   >
@@ -327,10 +329,12 @@ const PromptsPage: React.FC<PromptsPageProps> = ({ prompts, assignments, onAdd, 
                   e.stopPropagation();
                   handleUpvote(prompt);
                 }}
-                disabled={upvotedPromptIds.includes(prompt.id)}
-                className={`flex items-center gap-1 text-sm font-bold ${
+                disabled={upvotingPromptId === prompt.id}
+                title={upvotedPromptIds.includes(prompt.id) ? 'Take back your heart' : 'Heart this prompt'}
+                aria-pressed={upvotedPromptIds.includes(prompt.id)}
+                className={`flex items-center gap-1 text-sm font-bold disabled:opacity-60 ${
                   upvotedPromptIds.includes(prompt.id)
-                    ? 'text-rose-500 cursor-not-allowed'
+                    ? 'text-rose-500'
                     : 'text-slate-500'
                 }`}
               >

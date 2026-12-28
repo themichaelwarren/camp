@@ -805,7 +805,28 @@ const App: React.FC = () => {
       alert('Please sign in to upvote prompts.');
       return;
     }
-    if (upvotedPromptIds.includes(prompt.id)) return;
+    if (upvotingPromptId === prompt.id) return;
+
+    // Hearting a prompt you already hearted takes the heart back
+    if (upvotedPromptIds.includes(prompt.id)) {
+      setUpvotingPromptId(prompt.id);
+      const reduced = { ...prompt, upvotes: Math.max(prompt.upvotes - 1, 0) };
+      setPrompts(prev => prev.map(p => p.id === prompt.id ? reduced : p));
+      setUpvotedPromptIds(prev => prev.filter(id => id !== prompt.id));
+      if (!spreadsheetId) { setUpvotingPromptId(null); return; }
+      try {
+        await googleService.removePromptUpvote(spreadsheetId, prompt.id, userProfile.email);
+        await googleService.updatePromptRow(spreadsheetId, reduced);
+      } catch (error) {
+        console.error('Failed to remove prompt upvote', error);
+        setPrompts(prev => prev.map(p => p.id === prompt.id ? prompt : p));
+        setUpvotedPromptIds(prev => prev.includes(prompt.id) ? prev : [...prev, prompt.id]);
+        alert('Couldn\'t remove your heart. Please try again.');
+      } finally {
+        setUpvotingPromptId(null);
+      }
+      return;
+    }
 
     setUpvotingPromptId(prompt.id);
     const updatedPrompt = { ...prompt, upvotes: prompt.upvotes + 1 };

@@ -16,6 +16,17 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    id: '2026-12-28',
+    date: '2026-12-28',
+    title: 'Take back a heart, lyrics shared with everyone, and a phone fix',
+    notes: [
+      'You can now take back a heart on a prompt: tap the heart again and it goes away, on the prompts list, the cards and the prompt page.',
+      'Lyrics docs are now shared with the whole camp as soon as they are made, instead of staying private to the author. If you wrote one earlier, opening your own song once shares it.',
+      'Fixed: on a phone, an assignment page could scroll sideways when the listening party had a long Zoom or Meet link.',
+    ],
+    fixes: [16, 17, 19],
+  },
+  {
     id: '2026-12-27-b',
     date: '2026-12-27',
     title: 'Long song titles scroll in every player',
