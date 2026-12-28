@@ -294,10 +294,12 @@ const PromptDetail: React.FC<PromptDetailProps> = ({ prompt, assignments, submis
                 <span className="text-xs text-slate-500 font-medium uppercase tracking-wider block mb-1">Hearts</span>
                 <button
                   onClick={() => onUpvote(prompt)}
-                  disabled={upvotedPromptIds.includes(prompt.id) || upvotingPromptId === prompt.id}
-                  className={`text-sm font-bold flex items-center gap-1.5 px-3 py-1.5 rounded-full transition-all ${
+                  disabled={upvotingPromptId === prompt.id}
+                  title={upvotedPromptIds.includes(prompt.id) ? 'Take back your heart' : 'Heart this prompt'}
+                  aria-pressed={upvotedPromptIds.includes(prompt.id)}
+                  className={`text-sm font-bold flex items-center gap-1.5 px-3 py-1.5 rounded-full transition-all disabled:opacity-60 ${
                     upvotedPromptIds.includes(prompt.id)
-                      ? 'bg-red-50 text-red-400 cursor-default'
+                      ? 'bg-red-100 text-red-500 hover:bg-red-50'
                       : 'bg-red-50 text-red-500 hover:bg-red-100 hover:scale-105 active:scale-95'
                   }`}
                 >

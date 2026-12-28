@@ -266,7 +266,7 @@ const AssignmentDetail: React.FC<AssignmentDetailProps> = ({ assignment, prompt,
         );
       })()}
 
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_21rem] gap-6 items-start">
+      <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_21rem] gap-6 items-start">
         {/* Main column: the brief, then the songs */}
         <div className="space-y-8 min-w-0">
           <section>
@@ -342,7 +342,7 @@ const AssignmentDetail: React.FC<AssignmentDetailProps> = ({ assignment, prompt,
         </div>
 
         {/* Side rail: progress, listening party, prompts */}
-        <aside className="space-y-4 lg:sticky lg:top-16">
+        <aside className="space-y-4 min-w-0 lg:sticky lg:top-16">
           {/* Compact activity ring */}
           <div className="camp-tint camp-tone-green rounded-2xl flex items-center gap-4 px-4 py-3.5">
             <svg width="48" height="48" viewBox="0 0 48 48" className="flex-shrink-0 text-slate-800 dark:text-slate-100">

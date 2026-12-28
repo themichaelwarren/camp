@@ -223,6 +223,21 @@ const SongDetail: React.FC<SongDetailProps> = ({ submission, assignment, prompt,
   const monthlyUsed = bocas.filter(b => b.fromEmail === currentUserEmail && new Date(b.awardedAt) >= monthStart && new Date(b.awardedAt) < monthEnd).length;
   const poolExhausted = monthlyUsed >= 3;
 
+  // Lyrics docs made before they were shared on creation are private to their author. When the author opens
+  // their song, share the doc (once per browser) so everyone else can read it too.
+  React.useEffect(() => {
+    if (!isOwnSong || !submission.lyricsDocUrl) return;
+    const docId = googleService.extractDocIdFromUrl(submission.lyricsDocUrl);
+    if (!docId) return;
+    const key = 'camp-shared-docs';
+    let done: string[] = [];
+    try { done = JSON.parse(localStorage.getItem(key) || '[]'); } catch { /* start fresh */ }
+    if (done.includes(docId)) return;
+    googleService.shareFilePublicly(docId)
+      .then(() => { try { localStorage.setItem(key, JSON.stringify([...done, docId].slice(-200))); } catch { /* ignore */ } })
+      .catch((error) => console.warn('Could not share the lyrics doc', error));
+  }, [isOwnSong, submission.lyricsDocUrl]);
+
   React.useEffect(() => {
     if (!submission.lyricsDocUrl) return;
     const docId = googleService.extractDocIdFromUrl(submission.lyricsDocUrl);
