@@ -1,5 +1,5 @@
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import PlayerBar from './PlayerBar';
 import PlayerDock from './PlayerDock';
 import PlayerSheet from './PlayerSheet';
@@ -12,7 +12,7 @@ import NotificationPanel from './NotificationPanel';
 import { getTerm, getSeasonStyle } from '../utils';
 import ArtworkImage from './ArtworkImage';
 import IconTile from './IconTile';
-import { NowPlayingProvider } from './NowPlayingContext';
+import { NowPlayingProvider, PlaybackTimeProvider } from './NowPlayingContext';
 import NowPlayingOverlay from './NowPlayingOverlay';
 import { ToastHost } from './Toast';
 import * as googleService from '../services/googleService';
@@ -76,13 +76,38 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, onViewChange, isS
   const [isPlaying, setIsPlaying] = useState(false);
   const userPausedRef = useRef(false);
   const playback = usePlayback(audioRef, userPausedRef, player?.src);
+  // A "jump to" asked for before the song has loaded is kept and applied when it can be
+  const pendingSeekRef = useRef<number | null>(null);
+  const applyPendingSeek = useCallback(() => {
+    const a = audioRef.current;
+    if (a && pendingSeekRef.current !== null && a.readyState >= 1) {
+      a.currentTime = Math.min(pendingSeekRef.current, a.duration || pendingSeekRef.current);
+      pendingSeekRef.current = null;
+    }
+  }, []);
+  useEffect(() => {
+    const a = audioRef.current;
+    if (!a) return;
+    a.addEventListener('loadedmetadata', applyPendingSeek);
+    return () => a.removeEventListener('loadedmetadata', applyPendingSeek);
+  }, [applyPendingSeek, player?.src]);
+  const seekTo = useCallback((seconds: number) => {
+    const a = audioRef.current;
+    pendingSeekRef.current = seconds;
+    window.setTimeout(() => { if (pendingSeekRef.current === seconds) pendingSeekRef.current = null; }, 20000); // give up if it never loads
+    userPausedRef.current = false;
+    if (a) { applyPendingSeek(); if (a.paused) a.play().catch(() => undefined); }
+  }, [applyPendingSeek]);
+  const getTime = useCallback(() => audioRef.current?.currentTime ?? 0, []);
   const nowPlaying = useMemo(() => ({
     versionId: player?.versionId,
     submissionId: player?.submissionId,
     isPlaying: playback.isPlaying,
     isLoading: !!isPlayerLoading,
     toggle: playback.toggle,
-  }), [player?.versionId, player?.submissionId, playback.isPlaying, isPlayerLoading, playback.toggle]);
+    getTime,
+    seekTo,
+  }), [player?.versionId, player?.submissionId, playback.isPlaying, isPlayerLoading, playback.toggle, getTime, seekTo]);
   // Phones (and phones on their side) get the full-screen sheet; everything else the desktop overlay
   const sheetMode = useMediaQuery(SHEET_MQ);
   // Wide screens can show the player as a panel on the right; everything else gets the bar
@@ -1071,7 +1096,7 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, onViewChange, isS
             </div>
           ) : (
             <div className="max-w-[1600px]">
-              <NowPlayingProvider value={nowPlaying}>{children}</NowPlayingProvider>
+              <NowPlayingProvider value={nowPlaying}><PlaybackTimeProvider value={playback.time}>{children}</PlaybackTimeProvider></NowPlayingProvider>
               <ToastHost />
             </div>
           )}

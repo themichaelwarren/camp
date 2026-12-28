@@ -311,7 +311,7 @@ export const findOrCreateDatabase = async () => {
     'Submissions!A1:Q1',
     'Users!A1:H1',
     'PromptUpvotes!A1:E1',
-    'Comments!A1:J1',
+    'Comments!A1:O1',
     'Tags!A1:C1',
     'Events!A1:M1',
     'BOCAs!A1:D1',
@@ -409,7 +409,7 @@ export const findOrCreateDatabase = async () => {
   }
 
   const commentsHeader = headerValues[5]?.values?.[0] || [];
-  if (commentsHeader.length < 10) {
+  if (commentsHeader.length < 15) {
     await updateSheetRows(SPREADSHEET_ID, 'Comments!A1', [[
       'id',
       'entityType',
@@ -420,7 +420,12 @@ export const findOrCreateDatabase = async () => {
       'text',
       'timestamp',
       'reactions',
-      'editedAt'
+      'editedAt',
+      'songTime',
+      'versionId',
+      'quote',
+      'quoteContext',
+      'session'
     ]]);
   }
 
@@ -689,7 +694,7 @@ export const fetchAllData = async (spreadsheetId: string, userEmail?: string) =>
     'Prompts!A2:J1000',
     'Assignments!A2:N1000',
     'Submissions!A2:S1000',
-    'Comments!A2:J5000',
+    'Comments!A2:O5000',
     'Users!A2:K1000',
     'Events!A2:O5000',
     'Tags!A2:C1000',
@@ -1827,6 +1832,11 @@ const parseCommentRow = (row: any[]): Comment => {
     timestamp: row[7] || new Date().toISOString(),
     reactions,
     editedAt: row[9] || undefined,
+    songTime: Number.isFinite(parseFloat(row[10])) ? parseFloat(row[10]) : undefined,
+    versionId: row[11] || undefined,
+    quote: row[12] || undefined,
+    quoteContext: row[13] || undefined,
+    session: row[14] || undefined,
   };
 };
 
@@ -1835,7 +1845,7 @@ export const fetchComments = async (
   entityType: 'song' | 'prompt' | 'assignment' | 'playlist',
   entityId: string
 ): Promise<Comment[]> => {
-  const result = await callSheetsGet('Comments!A2:J5000');
+  const result = await callSheetsGet('Comments!A2:O5000');
   const rows = result.values || [];
 
   return rows
@@ -1846,7 +1856,7 @@ export const fetchComments = async (
 export const fetchAllComments = async (
   spreadsheetId: string
 ): Promise<Comment[]> => {
-  const result = await callSheetsGet('Comments!A2:J5000');
+  const result = await callSheetsGet('Comments!A2:O5000');
   const rows = result.values || [];
 
   return rows.map(parseCommentRow);
@@ -1861,6 +1871,11 @@ export const createComment = async (
     author: string;
     authorEmail: string;
     text: string;
+    songTime?: number;
+    versionId?: string;
+    quote?: string;
+    quoteContext?: string;
+    session?: string;
   }
 ): Promise<Comment> => {
   const comment: Comment = {
@@ -1872,7 +1887,12 @@ export const createComment = async (
     authorEmail: data.authorEmail,
     text: data.text,
     timestamp: new Date().toISOString(),
-    reactions: {}
+    reactions: {},
+    songTime: data.songTime,
+    versionId: data.versionId,
+    quote: data.quote,
+    quoteContext: data.quoteContext,
+    session: data.session,
   };
 
   const rowValues = [[
@@ -1886,6 +1906,11 @@ export const createComment = async (
     comment.timestamp,
     JSON.stringify(comment.reactions),
     comment.editedAt || '',
+    comment.songTime === undefined ? '' : Math.round(comment.songTime * 10) / 10,
+    comment.versionId || '',
+    comment.quote || '',
+    comment.quoteContext || '',
+    comment.session || '',
   ]];
 
   await appendSheetRow(spreadsheetId, 'Comments!A1', rowValues);
@@ -1893,7 +1918,7 @@ export const createComment = async (
 };
 
 export const updateCommentRow = async (spreadsheetId: string, comment: Comment) => {
-  const rowsResult = await callSheetsGet('Comments!A2:J5000');
+  const rowsResult = await callSheetsGet('Comments!A2:O5000');
   const rows = rowsResult.values || [];
   const rowIndex = rows.findIndex((row: any[]) => row[0] === comment.id);
 
@@ -1925,7 +1950,7 @@ export const toggleReaction = async (
   emoji: string,
   userEmail: string
 ): Promise<Comment> => {
-  const rowsResult = await callSheetsGet('Comments!A2:J5000');
+  const rowsResult = await callSheetsGet('Comments!A2:O5000');
   const rows = rowsResult.values || [];
   const rowIndex = rows.findIndex((row: any[]) => row[0] === commentId);
 
