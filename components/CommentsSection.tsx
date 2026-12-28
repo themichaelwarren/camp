@@ -4,6 +4,8 @@ import { Comment as CommentType, CamperProfile } from '../types';
 import * as googleService from '../services/googleService';
 import Comment from './Comment';
 import CommentForm from './CommentForm';
+import { postComment, type CommentAnchor } from './commentPosting';
+import { formatTime } from './usePlayback';
 
 interface CommentsSectionProps {
   entityType: 'song' | 'prompt' | 'assignment' | 'playlist';
@@ -15,10 +17,19 @@ interface CommentsSectionProps {
   entityTitle?: string;
   /** Drop the card around it, for use inside another panel */
   bare?: boolean;
+  /** Songs: the moment to pin a new comment to right now, or null when this song isn't the one playing */
+  getTimeAnchor?: () => CommentAnchor | null;
+  /** Songs: jump the player to a comment's moment */
+  onSeekToComment?: (comment: CommentType) => void;
+  /** Hand the loaded comments to the page, so it can mark them on the lyrics */
+  onCommentsChange?: (comments: CommentType[]) => void;
 }
 
 const CommentsSection: React.FC<CommentsSectionProps> = ({
   bare = false,
+  getTimeAnchor,
+  onSeekToComment,
+  onCommentsChange,
   entityType,
   entityId,
   spreadsheetId,
@@ -29,6 +40,10 @@ const CommentsSection: React.FC<CommentsSectionProps> = ({
 }) => {
   const [comments, setComments] = useState<CommentType[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  // Where the song was when the box was ticked (not when it is posted)
+  const [pinned, setPinned] = useState<CommentAnchor | null>(null);
+  const canPin = !!getTimeAnchor?.();
+  useEffect(() => { onCommentsChange?.(comments); }, [comments]);
 
   useEffect(() => {
     loadComments();
@@ -87,47 +102,15 @@ const CommentsSection: React.FC<CommentsSectionProps> = ({
   };
 
   const handleCreateComment = async (text: string, mentionedEmails?: string[]) => {
-    const newComment = await googleService.createComment(spreadsheetId, {
-      entityType,
-      entityId,
-      parentId: null,
-      author: currentUser.name,
-      authorEmail: currentUser.email,
-      text
-    });
+    const anchor = pinned || {};
+    const newComment = await postComment(
+      { spreadsheetId, entityType, entityId, currentUser, entityOwnerEmail, entityTitle },
+      text,
+      mentionedEmails,
+      anchor,
+    );
     setComments(prev => [...prev, newComment]);
-
-    if ((entityType === 'song' || entityType === 'playlist') && entityOwnerEmail && entityOwnerEmail !== currentUser.email) {
-      const ownerLabel = entityType === 'playlist' ? (entityTitle || 'your playlist') : (entityTitle || 'your song');
-      googleService.createNotification(spreadsheetId, {
-        recipientEmail: entityOwnerEmail,
-        type: 'comment_on_song',
-        triggerUserEmail: currentUser.email,
-        triggerUserName: currentUser.name,
-        entityType,
-        entityId,
-        referenceId: newComment.id,
-        message: `commented on "${ownerLabel}"`
-      }).catch(err => console.error('Failed to create comment notification', err));
-    }
-
-    // Mention notifications
-    if (mentionedEmails && mentionedEmails.length > 0) {
-      const label = entityTitle ? `"${entityTitle}"` : (entityType === 'song' ? 'a song' : entityType === 'assignment' ? 'an assignment' : entityType === 'playlist' ? 'a playlist' : 'a prompt');
-      const recipients = mentionedEmails.filter(e => e !== currentUser.email && e !== entityOwnerEmail);
-      if (recipients.length > 0) {
-        googleService.createNotifications(spreadsheetId, recipients.map(email => ({
-          recipientEmail: email,
-          type: 'mention_in_comment' as const,
-          triggerUserEmail: currentUser.email,
-          triggerUserName: currentUser.name,
-          entityType,
-          entityId,
-          referenceId: newComment.id,
-          message: `mentioned you in a comment on ${label}`
-        }))).catch(err => console.error('Failed to create mention notifications', err));
-      }
-    }
+    setPinned(null);
   };
 
   const handleReply = async (parentId: string, text: string, mentionedEmails?: string[]) => {
@@ -263,7 +246,18 @@ const CommentsSection: React.FC<CommentsSectionProps> = ({
       </h3>
 
       <div className="space-y-6">
-        {currentUser.email && <CommentForm onSubmit={handleCreateComment} campers={campers} />}
+        {currentUser.email && (
+          <div className="space-y-2">
+            <CommentForm onSubmit={handleCreateComment} campers={campers} />
+            {canPin && (
+              <label className="flex items-center gap-2 text-xs text-slate-500 cursor-pointer select-none w-fit">
+                <input type="checkbox" checked={!!pinned} onChange={e => setPinned(e.target.checked ? (getTimeAnchor?.() || null) : null)} className="rounded border-slate-300 text-indigo-600" />
+                <i className="fa-solid fa-clock text-[10px] text-slate-400"></i>
+                {pinned && pinned.songTime !== undefined ? `Pinned to ${formatTime(pinned.songTime)} in the song` : 'Pin to where the song is now'}
+              </label>
+            )}
+          </div>
+        )}
 
         {sortedComments.length > 0 ? (
           <div className="space-y-6 pt-6 border-t border-slate-100">
@@ -277,6 +271,7 @@ const CommentsSection: React.FC<CommentsSectionProps> = ({
                 onToggleReaction={handleToggleReaction}
                 onEditComment={handleEditComment}
                 campers={campers}
+                onSeekToComment={onSeekToComment}
               />
             ))}
           </div>

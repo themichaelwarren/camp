@@ -93,6 +93,16 @@ export interface Comment {
   timestamp: string;
   reactions: Record<string, string[]>; // emoji -> array of user emails who reacted
   editedAt?: string;
+  /** Seconds into the song when this was written, if the writer chose to pin it to a moment */
+  songTime?: number;
+  /** Which version (Drive file id) songTime refers to */
+  versionId?: string;
+  /** A lyric the comment is about, copied from the lyrics at the time */
+  quote?: string;
+  /** A few words just before the quote, to tell repeated lines apart */
+  quoteContext?: string;
+  /** Listening-party session this was written in (an event id); empty for ordinary comments */
+  session?: string;
 }
 
 export interface EventAttendee {

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Comment as CommentType, CamperProfile } from '../types';
 import { parseMentions } from '../utils';
 import CommentForm from './CommentForm';
+import { formatTime } from './usePlayback';
 import ReactionPicker from './ReactionPicker';
 import ArtworkImage from './ArtworkImage';
 
@@ -13,6 +14,8 @@ interface CommentProps {
   onToggleReaction: (commentId: string, emoji: string) => void;
   onEditComment: (commentId: string, newText: string) => Promise<void>;
   campers?: CamperProfile[];
+  /** Jump the player to this comment's moment in the song */
+  onSeekToComment?: (comment: CommentType) => void;
 }
 
 const Comment: React.FC<CommentProps> = ({
@@ -23,6 +26,7 @@ const Comment: React.FC<CommentProps> = ({
   onToggleReaction,
   onEditComment,
   campers = [],
+  onSeekToComment,
 }) => {
   const [showReplyForm, setShowReplyForm] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -112,6 +116,21 @@ const Comment: React.FC<CommentProps> = ({
               <span className="text-xs text-slate-400">
                 {formatTimestamp(comment.timestamp)}
               </span>
+              {comment.songTime !== undefined && (
+                onSeekToComment ? (
+                  <button
+                    onClick={() => onSeekToComment(comment)}
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 rounded-full px-2 py-0.5 transition-colors"
+                    title="Play the song from here"
+                  >
+                    <i className="fa-solid fa-play text-[8px]"></i>{formatTime(comment.songTime)}
+                  </button>
+                ) : (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-500 bg-slate-100 rounded-full px-2 py-0.5">
+                    <i className="fa-solid fa-clock text-[8px]"></i>{formatTime(comment.songTime)}
+                  </span>
+                )
+              )}
               {comment.editedAt && (
                 <span className="text-[10px] text-slate-400 italic" title={`Edited ${new Date(comment.editedAt).toLocaleString()}`}>
                   (edited)
@@ -144,6 +163,12 @@ const Comment: React.FC<CommentProps> = ({
                 </div>
               </div>
             ) : (
+              <>
+              {comment.quote && (
+                <blockquote className="mb-1.5 border-l-[3px] border-amber-300 bg-amber-50/70 rounded-r-lg pl-3 pr-2 py-1 font-serif text-sm text-slate-600 italic whitespace-pre-wrap break-words">
+                  {comment.quote}
+                </blockquote>
+              )}
               <p className="text-sm text-slate-700 whitespace-pre-wrap break-words">
                 {parseMentions(comment.text, campers).map((seg, i) =>
                   seg.type === 'mention' ? (
@@ -153,6 +178,7 @@ const Comment: React.FC<CommentProps> = ({
                   )
                 )}
               </p>
+              </>
             )}
           </div>
           <div className="flex items-center gap-3 mt-2 px-2">

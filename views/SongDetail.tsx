@@ -1,7 +1,7 @@
 
 import React, { useState, useCallback, useRef, useEffect } from 'react';
 import IconTile from '../components/IconTile';
-import { Submission, Assignment, Prompt, ViewState, Boca, CamperProfile, Collaboration, CollaboratorRole, DocTextSegment, SongVersion, Playlist } from '../types';
+import { Submission, Assignment, Prompt, ViewState, Boca, CamperProfile, Collaboration, CollaboratorRole, DocTextSegment, SongVersion, Playlist, Comment as SongComment } from '../types';
 import { shrinkImageForUpload, DateFormat, formatDate, getDisplayArtist, getArtistSegments, ArtistSegment, getPrimaryVersion, parsePlaylistEntry, isLateSubmission } from '../utils';
 import { useNowPlaying } from '../components/NowPlayingContext';
 import { buildPath } from '../router';
@@ -9,6 +9,7 @@ import * as googleService from '../services/googleService';
 import ArtworkImage, { primeArtworkCache } from '../components/ArtworkImage';
 import { toast } from '../components/Toast';
 import CommentsSection from '../components/CommentsSection';
+import LyricsWithComments from '../components/LyricsWithComments';
 import MarkdownEditor from '../components/MarkdownEditor';
 import MarkdownPreview from '../components/MarkdownPreview';
 import ConfirmModal from '../components/ConfirmModal';
@@ -154,6 +155,8 @@ const SongDetail: React.FC<SongDetailProps> = ({ submission, assignment, prompt,
   const [isUploadingArtwork, setIsUploadingArtwork] = useState(false);
   const [artworkPreview, setArtworkPreview] = useState<string | null>(null);
   const [artworkProgress, setArtworkProgress] = useState<number | null>(null);
+  // Every comment on this song: marks lyrics and drives the as-it-plays comments
+  const [songComments, setSongComments] = useState<SongComment[]>([]);
   const artworkInputRef = React.useRef<HTMLInputElement>(null);
   const [isGivingBoca, setIsGivingBoca] = useState(false);
   const [showBocaModal, setShowBocaModal] = useState(false);
@@ -290,6 +293,32 @@ const SongDetail: React.FC<SongDetailProps> = ({ submission, assignment, prompt,
     if (songLoaded && np.versionId) np.toggle();
     else if (primaryVersion) loadAudio(primaryVersion.id);
   };
+
+  // Play the song from the moment a comment was written
+  const seekToComment = (c: SongComment) => {
+    if (c.songTime === undefined) return;
+    const wanted = c.versionId && (submission.versions || []).some(v => v.id === c.versionId) ? c.versionId : primaryVersion?.id;
+    if (!wanted) return;
+    if (!songLoaded || np.versionId !== wanted) loadAudio(wanted);
+    np.seekTo(c.songTime);
+  };
+  // For pinning a new comment to where the song is right now (only when this song is the one loaded)
+  const getTimeAnchor = () => (songLoaded && np.versionId ? { songTime: np.getTime(), versionId: np.versionId } : null);
+
+  React.useEffect(() => {
+    setSongComments([]);
+    if (!spreadsheetId || !currentUser) return;
+    let cancelled = false;
+    const load = () => {
+      if (document.hidden) return;
+      googleService.fetchComments(spreadsheetId, 'song', submission.id)
+        .then(list => { if (!cancelled) setSongComments(list); })
+        .catch(err => console.error('Failed to load song comments', err));
+    };
+    load();
+    const timer = window.setInterval(load, 15000);
+    return () => { cancelled = true; window.clearInterval(timer); };
+  }, [spreadsheetId, submission.id, !!currentUser]);
 
   const handleCreateLyricsDoc = async () => {
     setIsCreatingDoc(true);
@@ -981,20 +1010,18 @@ const SongDetail: React.FC<SongDetailProps> = ({ submission, assignment, prompt,
             <div className="font-serif">
               {docLoading ? (
                 <p className="text-slate-400 italic">Loading lyrics...</p>
-              ) : docLyrics ? (
-                <div className="text-lg text-slate-800 leading-relaxed max-w-xl">
-                  {docLyrics.map((seg, i) =>
-                    seg.text === '\n' ? <br key={i} /> :
-                    seg.bold && seg.italic ? <strong key={i}><em>{seg.text}</em></strong> :
-                    seg.bold ? <strong key={i}>{seg.text}</strong> :
-                    seg.italic ? <em key={i}>{seg.text}</em> :
-                    <span key={i}>{seg.text}</span>
-                  )}
-                </div>
-              ) : submission.lyrics ? (
-                <div className="text-lg text-slate-800 leading-relaxed whitespace-pre-wrap max-w-xl">
-                  {submission.lyrics}
-                </div>
+              ) : (docLyrics || submission.lyrics) ? (
+                <LyricsWithComments
+                  segments={docLyrics || [{ text: submission.lyrics }]}
+                  comments={songComments}
+                  versionIds={(submission.versions || []).map(v => v.id)}
+                  ctx={{ spreadsheetId: spreadsheetId || '', entityType: 'song', entityId: submission.id, currentUser: currentUser || { name: '', email: '' }, entityOwnerEmail: submission.camperId, entityTitle: submission.title }}
+                  campers={campers}
+                  canComment={!!currentUser && !!spreadsheetId}
+                  onPosted={c => setSongComments(prev => [...prev, c])}
+                  onOpenComments={() => setPanelTab('comments')}
+                  onSeekToComment={seekToComment}
+                />
               ) : (
                 <p className="text-slate-400 font-sans text-sm italic">No lyrics provided yet.</p>
               )}
@@ -1221,6 +1248,9 @@ const SongDetail: React.FC<SongDetailProps> = ({ submission, assignment, prompt,
               campers={campers}
               entityOwnerEmail={submission.camperId}
               entityTitle={submission.title}
+              getTimeAnchor={getTimeAnchor}
+              onSeekToComment={seekToComment}
+              onCommentsChange={setSongComments}
             />
           )}
         </div>

@@ -16,6 +16,17 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    id: '2026-12-28-b',
+    date: '2026-12-28',
+    title: 'Comment on lyrics, and watch comments appear as the song plays',
+    notes: [
+      'On a song page, select some lyrics and tap Comment to leave a note on exactly that line. Commented lyrics are highlighted for everyone, and tapping one shows what people said.',
+      'You can pin a comment to a moment in the song. Its time shows on the comment, and tapping the time plays the song from there.',
+      'While a song plays, pinned comments pop up at the moment they were written, so you can replay how people reacted as they listened. There is a switch to turn this off.',
+    ],
+    fixes: [18],
+  },
+  {
     id: '2026-12-28',
     date: '2026-12-28',
     title: 'Take back a heart, lyrics shared with everyone, and a phone fix',
